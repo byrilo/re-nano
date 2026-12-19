@@ -252,7 +252,7 @@ void gl_chain_service(void)
         fw_close(gl_close_pending_h);
         gl_close_pending_h = -1;
     }
-    if (gl_commit_pending && !gl_stash_pending()) {
+    if (gl_commit_pending && !MP_BUSY && !gl_stash_pending()) {
         if (GL_STEP_DIAG && gl_log_dirty())
             gl_log_flush_n(400);        /* diagnostics: the chain steps, before commit runs */
         commit();
@@ -322,5 +322,5 @@ void gl_chain_track_start(void)
 
 int gl_chain_busy(void)
 {
-    return gl_armed || gl_chain_state || gl_commit_pending || gl_stash_pending();
+    return gl_armed || gl_chain_state || gl_commit_pending || MP_BUSY || gl_stash_pending();
 }
