@@ -43,7 +43,7 @@ icons:
     strh r0, [sp]
     @ Dispatcher saved 48 bytes. Its caller saved the key at sp+32.
     ldr r0, [sp, #80]
-    ldr r1, =0x20000040
+    ldr r1, =0x20000004
     cmp r0, r1
     ite eq
     moveq r0, #0x8b
@@ -54,13 +54,20 @@ icons:
     fb 0x0307aeea
     .ltorg
     .org 0x120
-    @ 0307b950: key 0x20000040. Retain the original overlay close action.
+    @ The short Next event (0x40000004) stays on the stock path.
+    @ Match hold and auto-repeat here, before the stock repeat moves right.
+    bic r0, r1, #0x10000000
+    ldr r3, =0x20000004
+    cmp r0, r3
+    bne 1f
     ldrb r0, [r5, #2]
-    cmp r0, #0
-    fbne 0x0307b2d0
+    cbnz r0, 1f
     ldr r0, =0x0300e6f0
     ldrh r0, [r0]
     cmp r0, #6
-    fbeq 0x0307b298
-    fb 0x0307b2ee
+    bne 1f
+    str r3, [sp, #32]           @ normalized hold for the dispatcher
+    fb 0x0307b298
+1:  sub.w r0, r1, #0x20000000  @ displaced instruction
+    fb 0x0307b160
     .ltorg
