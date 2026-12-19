@@ -60,45 +60,47 @@ artist_count:
     .ltorg
 #if GL_DAILY_MIX
 #include "play_syms.inc"
-    .org 0x68                           @ 0x0307b200, from shuffle_key
+    .org 0x68                       @ 0307b200, from shuffle_key
     cmp r2, #0x85
-    fbeq 0x0307b15e                     @ stock Shuffle continuation
+    fbeq 0x0307b15e
     cmp r2, #0x87
     beq 1f
     cmp r2, #0x8b
-    bne 3f
-1:  ldr r4, =0x0300ea58
-    ldrh r3, [r4]
-    cbz r3, 3f                    @ wait for the browser to populate the cursor
-    push {r1, r2}                 @ title address and request survive module init
+    bne 2f
+1:  fbl gl_folder_key
+2:  pop {r4, pc}
+    .org 0x88                       @ 0307b220, list count
+    push {r4, lr}
+    fbl 0x0307b1c2
+    ldr r1, =0x0300e7f4
+    ldrh r1, [r1]
+    cmp r1, #0x87
+    beq 3f
+    cmp r1, #0x8b
+    bne 5f
+3:  push {r0, r1}
     ldr r0, =gl_magic
     ldr r0, [r0]
     ldr r1, =0x35334c47
     cmp r0, r1
     beq 4f
-    @ The library can open before MusicInit. Load just the resident code
-    @ and BSS, exactly as mod33 does, without starting the decoder.
     movs r0, #PLAY_MODULE
     movs r1, #5
     fbl load_module
     fbl gl_init
-4:  pop {r1, r2}
-    ldrh r0, [r4]
-    mov r1, r2
-    fbl gl_mix_open
-    cmp r0, #0
-    blt 2f
-    ldrh r1, [r4]
-    cmp r0, r1
-    bhs 2f
-    ldr r1, =0x0300e7f4
-    movs r2, #0x5a
-    strh r2, [r1]                 @ consume request only with a valid selection
-    strh r0, [r4, #12]
-    ldr r0, =0x40000040
-    pop {r4, pc}
-2:  movs r0, #0
-3:  pop {r4, pc}
+4:  pop {r0, r1}
+    fbl gl_folder_count
+5:  pop {r4, pc}
     .ltorg
-    .org 0x114                          @ never extend past 0x0307b2ad
+    .org 0xd8                       @ 0307b270, name lookup
+    ldr r2, =0x0300e7f4
+    ldrh r2, [r2]
+    cmp r2, #0x87
+    fbeq gl_folder_name
+    fb 0x0307b290
+    .ltorg
+    .org 0xf8                       @ 0307b290, original prologue
+    push.w {r4-r11, lr}
+    fb 0x0307aaca
+    .org 0x114
 #endif
