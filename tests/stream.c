@@ -31,7 +31,15 @@ int main(int argc, char **argv)
             pos += got;
             if (!count) break;
             assert(count <= n);
-            for (unsigned i = 0; i < count; ++i) assert(buf[i] == fgetc(ref));
+            for (unsigned i = 0; i < count; ++i) {
+                int expected = fgetc(ref);
+                /* The control has its own ID3 title and track number. */
+                if (ftell(ref) <= s.offset) expected = b[ftell(ref) - 1];
+                if (buf[i] != expected) {
+                    fprintf(stderr, "n=%u at %ld got %d expected %d\n", n, ftell(ref)-1, buf[i], expected);
+                    return 1;
+                }
+            }
         }
         assert(fgetc(ref) == EOF && s.extra == 626);
     }
