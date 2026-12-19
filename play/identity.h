@@ -12,6 +12,7 @@ static int build_ids(unsigned n)
 {
     volatile u16 *order = MIX_COUNTS;
     if (fw_read(DEV_DB, (DB_BASE + 0x52000) * 512u, n * 2, (void *)order)) return 0;
+    for (unsigned i = 0; i < n; ++i) if (order[i] >= n) return 0;
     for (unsigned i = 0; i < MAX_SONGS; ++i) IDS[i] = i < n ? 2166136261u : 0;
     for (unsigned f = 1; f <= 3; ++f) {
         u32 base = (DB_BASE + SEC_HASHES + 64 * f) * 512u;
@@ -78,4 +79,78 @@ static int map_write(unsigned slot, unsigned n, u32 library)
     }
     fw_file_close(h);
     return ok;
+}
+
+/* Stream the previous map and counters side by side. A new copy of a song
+ * must not inherit the same counter twice. Match identical tags in order. */
+static int map_read(unsigned slot, unsigned n, u32 library, int restore)
+{
+    int h = mix_open("\\", map_name(slot), "R");
+    if ((unsigned)h >= NFILES) return 0;
+    int data = -1, ok = 0;
+    u32 hash = 2166136261u;
+    if (mix_size(h) != MAP_BYTES || mix_read(MAP_BUF, 512, h) != 512 ||
+        MAP_BUF[0] != MAP_MAGIC || MAP_BUF[1] != library || MAP_BUF[2] != n) goto done;
+    u32 expected = MAP_BUF[3];
+    u16 *old = (u16 *)(MAP_BUF + 256);
+    u8 *used = (u8 *)(MAP_BUF + 512);
+    if (restore) {
+        data = mix_open("\\", filename(disk.last), "R");
+        if ((unsigned)data >= NFILES || mix_read(MAP_BUF, 512, data) != 512 ||
+            MAP_BUF[5] != disk.saved_check) goto done;
+        for (unsigned j = 0; j < MAX_SONGS / 8; ++j) used[j] = 0;
+    }
+    for (unsigned i = 0; i < n; i += 256) {
+        unsigned k = n - i > 256 ? 256 : n - i;
+        fw_wdt();
+        if (mix_read(MAP_BUF, 1024, h) != 1024) goto done;
+        hash = mix_checksum(hash, MAP_BUF, k * 4);
+        if (!restore) continue;
+        if (mix_read(old, 512, data) != 512) goto done;
+        for (unsigned j = 0; j < k; ++j) {
+            if (!old[j]) continue;
+            for (unsigned p = 0; p < disk.songs; ++p) {
+                unsigned bit = 1u << (p & 7);
+                if (IDS[p] == MAP_BUF[j] && !(used[p >> 3] & bit)) {
+                    MIX_COUNTS[p] = old[j];
+                    used[p >> 3] |= bit;
+                    break;
+                }
+            }
+        }
+    }
+    ok = hash == expected;
+done:
+    if ((unsigned)data < NFILES) fw_file_close(data);
+    fw_file_close(h);
+    return ok;
+}
+
+static int ensure_map(unsigned prior, u32 prior_id, unsigned version)
+{
+    if (!build_ids(disk.songs)) return 0;
+    stats_clear_mix();
+    int current = -1, previous = -1;
+    for (unsigned i = 0; i < 2; ++i) {
+        if (map_header(i) != VALID) continue;
+        if (MAP_BUF[1] == prior_id && MAP_BUF[2] == prior) previous = i;
+        if (MAP_BUF[1] == disk.library && MAP_BUF[2] == disk.songs &&
+            MAP_BUF[3] == mix_checksum(2166136261u, IDS, disk.songs * 4) &&
+            map_read(i, disk.songs, disk.library, 0)) current = i;
+    }
+    int changed = prior && (prior_id != disk.library || prior != disk.songs);
+    if (changed && version == 2) {
+        if (previous < 0 || !map_read(previous, prior, prior_id, 1)) {
+            stats_clear_mix();
+            return 0;
+        }
+    }
+    if (current < 0) {
+        unsigned slot = previous == 0 ? 1 : 0;
+        if (previous < 0 && map_header(slot) == BLOCKED) slot = 1;
+        if (!map_write(slot, disk.songs, disk.library) ||
+            !map_read(slot, disk.songs, disk.library, 0)) return 0;
+    }
+    if (changed) disk.dirty = 1;
+    return 1;
 }
