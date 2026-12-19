@@ -19,9 +19,9 @@
 #define gl_copy memcpy
 #define fw_wdt() ((void)0)
 static MixSnapshot files[2], scratch;
-static u32 size[2], writes, TICKS, FS_TYPE, busy, fail, db;
+static u32 lengths[2], writes, TICKS, FS_TYPE, busy, fail, db;
 static u8 counts[4096];
-#define mix_size(h) size[h]
+#define mix_size(h) lengths[h]
 #define mix_free(h) ((h) >= 2)
 int gl_chain_busy(void) { return busy; }
 static void stats_clear_mix(void) { memset(counts, 0, sizeof counts); }
@@ -41,17 +41,17 @@ static int mix_open(const char *dir, const char *name, const char *mode)
 {
     int i = slot(dir, name);
     assert(*mode == 'R' || *mode == 'W');
-    return size[i] ? i : -1;
+    return lengths[i] ? i : -1;
 }
 static int fw_file_create(const char *dir, const char *name)
 {
     int i = slot(dir, name);
-    assert(!size[i]);
+    assert(!lengths[i]);
     return i;
 }
 static unsigned mix_read(void *dest, unsigned n, int h)
 {
-    assert(n == size[h]);
+    assert(n == lengths[h]);
     memcpy(dest, &files[h], n);
     return n;
 }
@@ -61,7 +61,7 @@ static unsigned fw_file_write(const void *src, unsigned off, unsigned n, int h)
     if (fail) n = 512;
     ++writes;
     memcpy(&files[h], src, n);
-    if (size[h] < n) size[h] = n;
+    if (lengths[h] < n) lengths[h] = n;
     return n;
 }
 static void fw_file_close(int h) { assert(h == 0 || h == 1); }
@@ -78,7 +78,7 @@ static void reboot(void)
 int main(void)
 {
     for (FS_TYPE = 2; FS_TYPE <= 3; ++FS_TYPE) {
-        size[0] = size[1] = writes = 0;
+        lengths[0] = lengths[1] = writes = 0;
         reboot();
         mix_save();
         assert(!writes);
@@ -117,7 +117,7 @@ int main(void)
         ++db;
         reboot();
         assert(!counts[0] && !counts[4095]);
-        size[0] = size[1] = 20;
+        lengths[0] = lengths[1] = 20;
         files[0].magic = files[1].magic = 0;
         reboot();
         unsigned before = writes;
