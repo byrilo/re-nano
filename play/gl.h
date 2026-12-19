@@ -65,7 +65,7 @@
 #define GL_TEXT      0x03087c30       /* log text while flushing (all of the above idle) */
 #define GL_TEXT_END  0x03090c00
 #if GL_DAILY_MIX
-#define GL_CANARY    0x03091d00       /* reserve 4096 bytes of counters and 256 bytes of queue */
+#define GL_CANARY    0x03091d00       /* reserve 4096 bytes of map scratch and 256 bytes of queue */
 #else
 #define GL_CANARY    0x03090c00       /* never used: canary proves the range stays free */
 #endif

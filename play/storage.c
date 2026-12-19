@@ -78,6 +78,8 @@ static struct {
     u32 saved_check, pending_check;
 } disk;
 
+#include "identity.h"
+
 static int idle(void)
 {
     if (gl_chain_busy()) return 0;
@@ -94,7 +96,8 @@ int mix_restore(unsigned songs)
     disk.have = disk.dirty = disk.generation = disk.last = 0;
     disk.songs = songs;
     disk.pending = disk.retrying = 0;
-    stats_clear_mix();
+    unsigned prior = 0, version = 0;
+    u32 prior_id = 0;
     for (unsigned i = 0; i < 2; ++i) {
         if (read_slot(i) != VALID) continue;
         if (disk.have && (int32_t)(TEMP->generation - disk.generation) <= 0) continue;
@@ -102,14 +105,19 @@ int mix_restore(unsigned songs)
         disk.generation = TEMP->generation;
         disk.saved_check = TEMP->check;
         disk.last = i;
-        stats_clear_mix();
-        if (TEMP->songs == songs && TEMP->library == disk.library) {
-            if (TEMP->version == 1) {
-                const u8 *old = (const u8 *)TEMP->counts;
-                for (unsigned j = 0; j < songs; ++j)
-                    MIX_COUNTS[j] = (old[j / 2] >> (4 * (j & 1))) & 15;
-            } else gl_copy(MIX_COUNTS, TEMP->counts, sizeof TEMP->counts);
-        }
+        prior = TEMP->songs;
+        prior_id = TEMP->library;
+        version = TEMP->version;
+    }
+    if (!ensure_map(prior, prior_id, version)) return 0;
+    if (prior == songs && prior_id == disk.library) {
+        if (read_slot(disk.last) != VALID || TEMP->check != disk.saved_check) return 0;
+        if (TEMP->version == 1) {
+            const u8 *old = (const u8 *)TEMP->counts;
+            for (unsigned j = 0; j < songs; ++j)
+                MIX_COUNTS[j] = (old[j / 2] >> (4 * (j & 1))) & 15;
+            disk.dirty = 1;
+        } else gl_copy(MIX_COUNTS, TEMP->counts, sizeof TEMP->counts);
     }
     disk.ready = 1;
     return 1;
