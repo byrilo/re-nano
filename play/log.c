@@ -89,7 +89,7 @@ u32 gl_canary_check(u32 *first)
     return bad;
 }
 
-#if GL_LOG_FILE >= 2
+#if GL_LOG_FILE == 2 || GL_LOG_FILE == 3
 #include "probe.h"
 #endif
 
@@ -147,7 +147,7 @@ static void flush(u32 max, char *buf, u32 room)
             out(" %s", gl_wrap_tag(e->b));
         out("\r\n");
     }
-#if GL_LOG_FILE >= 2
+#if GL_LOG_FILE == 2 || GL_LOG_FILE == 3
     if (!max) {
         static const char digits[] = "0123456789abcdef";
 #if GL_LOG_FILE == 3

@@ -8,8 +8,8 @@ void mix_save(void);
 /* Hot counters live in playback RAM. Storage is handled in the service thread. */
 /* Above the playback log, inside mod40's second sort buffer. */
 #ifndef MIX_COUNTS
-#define MIX_COUNTS ((volatile u16 *)0x03097400)
-_Static_assert(0x03097400 + MAX_SONGS * 2 <= 0x0309d148, "counter buffer overflow");
+#define MIX_COUNTS ((volatile u16 *)(GL_LOG + GL_LOG_SIZE))
+_Static_assert((GL_LOG + GL_LOG_SIZE) + MAX_SONGS * 2 <= 0x0309d148, "counter buffer overflow");
 #endif
 #define MIX_STATE  (GL_TEXT_END + MAX_SONGS / 2)
 _Static_assert(MIX_STATE + 256 <= GL_CANARY, "Daily Mix overlaps playback guard");

@@ -18,7 +18,7 @@
 /* Count every block including priming, before gl_started resets chunk stats.
  * Compare a full uninterrupted track against the host Xing sample count. */
 static volatile u32 pcm_frames;
-#if GL_LOG_FILE >= 2
+#if GL_LOG_FILE == 2 || GL_LOG_FILE == 3
 #include "probe.h"
 volatile u32 probe_mask;
 static void probe_pcm(u32 ptr, u32 frames)
@@ -198,7 +198,7 @@ int gl_getpcm(u32 *ptr, u32 *len)
     int r = ((glue_fn)GLUE_TAB[type])(0xA, (u32)ptr, (u32)len, 0);
 #if GL_LOG_FILE
     if (r == 1) {
-#if GL_LOG_FILE >= 2
+#if GL_LOG_FILE == 2 || GL_LOG_FILE == 3
         if (!type) probe_pcm(*ptr, *len);
 #endif
         pcm_frames += *len;

@@ -13,7 +13,7 @@
  */
 MEMORY
 {
-    RAM (rwx) : ORIGIN = 0x03093400, LENGTH = (DAILY_MIX ? 0x3000 : 0x2000)
+    RAM (rwx) : ORIGIN = 0x03093400, LENGTH = (MP3 ? 0x4400 : DAILY_MIX ? 0x3000 : 0x2000)
 }
 
 ENTRY(gl_init)

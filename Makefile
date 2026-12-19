@@ -19,7 +19,7 @@ ASM     := $(sort $(wildcard patches/*.S))
 GEN     := $(ASM:patches/%.S=out/gen/%.patch)
 SRC     := $(wildcard src/*.c src/*.S src/*.h src/*.ld)
 BLOB    := out/gen/cfw_blob.patch out/gen/cfw_hooks.patch
-PLAYSRC := $(wildcard play/*.c play/*.S play/*.h play/*.ld) src/fw.h src/libc.c
+PLAYSRC := $(wildcard play/*.c play/*.S play/*.h play/*.ld mp3/*.h) src/fw.h src/libc.c
 PLAY    := out/gen/play_blob.patch out/gen/play_hooks.patch
 GAPLOG  ?= 0
 DAILY_MIX ?= 0

@@ -10,7 +10,7 @@ import rknano_fw
 im = rknano_fw.load(sys.argv[1])
 menu, player = im.modules[21], im.modules[35]
 assert player['code_load'] + player['code_len'] <= menu['code_load']
-assert player['bss_exec'] + player['bss_len'] <= 0x03096400
+assert player['bss_exec'] + player['bss_len'] <= (0x03097800 if '--mp3' in sys.argv else 0x03096400)
 
 
 def read(mod, address, count):
