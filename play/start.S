@@ -77,3 +77,22 @@ gl_probe_started:
     ldr     ip, =0x03071f45
     bx      ip
     .ltorg
+
+#if GL_LOG_FILE == 4
+    .global gl_mp_size
+    .type gl_mp_size, %function
+gl_mp_size:
+    push {r4, lr}
+    bl gl_mp_prepare
+    str r0, [r4, #4]
+    pop {r4, pc}
+
+    .global gl_mp_tell
+    .type gl_mp_tell, %function
+gl_mp_tell:
+    push {r1, r2, r3, lr}
+    bl gl_mp_position
+    pop {r1, r2, r3, lr}
+    str r0, [r2, #4]
+    bx lr
+#endif

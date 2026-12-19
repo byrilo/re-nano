@@ -28,6 +28,10 @@ arm-none-eabi-objcopy -O binary -j .text "$out/play.elf" "$out/play.bin"
 arm-none-eabi-nm -g "$out/play.elf" > "$out/play.nm"
 
 python3 tools/hooks.py patches play/hooks.txt "$fw" "$out/play.nm" > "$out/play_hooks.patch"
+if [[ ${GAPLOG:-0} == 4 ]]; then
+    printf '%s\n' "33 03081b40 bl gl_mp_size" "33 03082914 bl gl_mp_read" "33 03082930 bl gl_mp_tell" > "$out/mp_hooks.txt"
+    python3 tools/hooks.py patches "$out/mp_hooks.txt" "$fw" "$out/play.nm" >> "$out/play_hooks.patch"
+fi
 
 if [[ ${DAILY_MIX:-0} == 1 ]]; then
     echo "33 0308238a bl gl_mix_advance" > "$out/mix_hooks.txt"
