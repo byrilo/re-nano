@@ -88,7 +88,7 @@ void mix_reset(void)
     struct session *s = SESSION;
     s->ready = s->active = s->have = s->dirty = s->songs = 0;
     s->list.count = 0;
-    s->generation = s->retry = 0;
+    s->generation = s->retry = s->pending_check = 0;
     s->options = (MixOptions){MIX_DEFAULT, MIX_DEFAULT / 2};
 }
 
@@ -127,6 +127,16 @@ void mix_save(void)
     unsigned i = s->have ? s->last ^ 1 : 0;
     int status = read_slot(i);
     if (!s->have && status == BLOCKED) status = read_slot(++i);
+    /* A failed verify can follow a successful write. Accept only the
+     * exact pending sector and retry any newer selection on the next pass. */
+    if (status == VALID && s->pending_check && TEMP->generation == s->generation + 1 &&
+        TEMP->check == s->pending_check && TEMP->library == s->library) {
+        s->generation++;
+        s->last = i;
+        s->have = 1;
+        s->pending_check = s->retry = 0;
+        return;
+    }
     if (status == BLOCKED || (status == VALID && (!s->have ||
         (int32_t)(TEMP->generation - s->generation) > 0))) return;
     if (s->have && (read_slot(s->last) != VALID || TEMP->generation != s->generation))
@@ -139,11 +149,12 @@ void mix_save(void)
     TEMP->options = s->options;
     gl_copy(&TEMP->list, &s->list, sizeof s->list);
     u32 check = TEMP->check = mix_check(TEMP);
+    s->pending_check = check;
     if (!mix_valid(TEMP) || !write_slot(i, status != MISSING)) return;
     if (read_slot(i) != VALID || TEMP->check != check) return;
     s->generation++;
     s->last = i;
     s->have = 1;
-    s->dirty = s->retry = 0;
+    s->dirty = s->retry = s->pending_check = 0;
 }
 #endif
