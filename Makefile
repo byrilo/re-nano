@@ -28,6 +28,11 @@ ifeq ($(DAILY_MIX),0)
 PATCHES := $(filter-out patches/daily_%.patch,$(PATCHES))
 ASM := $(filter-out patches/daily_%.S,$(ASM))
 GEN := $(ASM:patches/%.S=out/gen/%.patch)
+else
+PATCHES := out/gen/menu_stage.patch $(PATCHES)
+out/gen/menu_stage.patch: tools/menu_stage.py $(FW) tools/rknano_fw.py
+	@mkdir -p $(@D)
+	$(PY) tools/menu_stage.py $(FW) > $@.tmp && mv $@.tmp $@
 endif
 PLAYSRC += $(wildcard mix/*.h mix/*.c)
 CONFIG := out/gen/config-$(DAILY_MIX)-$(GAPLOG)
@@ -56,7 +61,7 @@ help:
 check:
 	$(FWTOOL) check $(FW)
 
-build: check $(GEN) $(BLOB) $(PLAY)
+build: check $(PATCHES) $(GEN) $(BLOB) $(PLAY)
 	@mkdir -p $(dir $(OUT))
 	$(FWTOOL) patch $(FW) $(OUT) --date $(DATE) $(addprefix @,$(PATCHES) $(GEN) $(BLOB) $(PLAY))
 	$(FWTOOL) crc $(OUT)
