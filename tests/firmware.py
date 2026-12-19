@@ -10,7 +10,7 @@ import rknano_fw
 im = rknano_fw.load(sys.argv[1])
 menu, player = im.modules[21], im.modules[35]
 assert player['code_load'] + player['code_len'] <= menu['code_load']
-assert player['bss_exec'] + player['bss_len'] <= (0x03097800 if '--mp3' in sys.argv else 0x03096400)
+assert player['bss_exec'] + player['bss_len'] <= (0x03097c00 if '--mp3' in sys.argv else 0x03096400)
 
 
 def read(mod, address, count):
@@ -45,7 +45,26 @@ symbols = {name: int(addr, 16) for addr, kind, name in
 hi, lo = struct.unpack('<HH', read(33, 0x0308238a, 4))
 assert hi & 0xfc00 == 0xf000 and lo & 0xf800 == 0xf800
 assert 0x0308238e + ((hi & 1023) << 12) + ((lo & 2047) << 1) == symbols['gl_mix_advance']
-print('Daily Mix image layout passed')
+def branch(mod, site, link=True):
+    hi, lo = struct.unpack('<HH', read(mod, site, 4))
+    assert hi & 0xfc00 == 0xf000
+    assert lo & 0xf800 == (0xf800 if link else 0xb800)
+    return site + 4 + ((hi & 1023) << 12) + ((lo & 2047) << 1)
+
+
+assert branch(23, 0x0307aac6, False) == 0x0307b270
+assert read(23, 0x0307b290, 4) == bytes.fromhex('2de9f04f')
+assert branch(23, 0x0307b20e) == symbols['gl_folder_key']
+for start, stop, target in [(0x0307b220, 0x0307b270, 'gl_folder_count'),
+                            (0x0307b270, 0x0307b290, 'gl_folder_name')]:
+    # The name hook uses a conditional B.W, the count hook uses BL.
+    assert start < symbols[target] < player['bss_exec']
+    assert read(23, start, stop - start) != bytes(stop - start)
+for site in (0x0307d4ba, 0x0307d824, 0x0307d84e):
+    hi, lo = struct.unpack('<HH', read(31, site, 4))
+    assert hi & 0xfc00 == 0xf400 and lo & 0xf800 == 0xf800
+    assert site + 4 - 0x400000 + ((hi & 1023) << 12) + ((lo & 2047) << 1) == 0x0307c798
+print('Daily Mix folder and Shuffle image layout passed')
 
 if '--mp3' in sys.argv:
     for site, name in [(0x03081b40, 'gl_mp_size'), (0x03082914, 'gl_mp_read'),

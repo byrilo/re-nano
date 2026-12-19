@@ -51,7 +51,7 @@
 
 /* ---- RAM used outside the module (free while mod33 is loaded) --------------- */
 #if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
-#define GL_LOG 0x03097800
+#define GL_LOG 0x03097c00
 #define GL_LOG_SIZE 0x1000
 #elif GL_DAILY_MIX
 #define GL_LOG       0x03096400
