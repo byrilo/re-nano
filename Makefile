@@ -25,8 +25,8 @@ GAPLOG  ?= 0
 DAILY_MIX ?= 0
 export DAILY_MIX
 ifeq ($(DAILY_MIX),0)
-PATCHES := $(filter-out patches/daily_%.patch,$(PATCHES))
-ASM := $(filter-out patches/daily_%.S,$(ASM))
+PATCHES := $(filter-out patches/daily_%.patch patches/folder_shuffle%.patch,$(PATCHES))
+ASM := $(filter-out patches/daily_%.S patches/folder_shuffle%.S,$(ASM))
 GEN := $(ASM:patches/%.S=out/gen/%.patch)
 else
 PATCHES := out/gen/menu_stage.patch $(filter-out patches/daily_%.patch,$(PATCHES)) $(filter patches/daily_%.patch,$(PATCHES))
