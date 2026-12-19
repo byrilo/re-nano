@@ -1,19 +1,15 @@
 #if GL_DAILY_MIX
 #include "fw.h"
 #include "gl.h"
-#include "stats.h"
+#include "session.h"
+#ifndef MIX_HOST
+#include "favorites.h"
+#endif
 #include "../mix/mix.c"
 
 #ifndef MIX_SUBTICK
 #define MIX_SUBTICK (*(volatile u32 *)0xe000e018)
 #endif
-
-struct session {
-    u16 songs, active;
-    Mix list;
-};
-_Static_assert(sizeof(struct session) <= 256, "Daily Mix state too large");
-#define SESSION ((struct session *)MIX_STATE)
 
 /* Browser rows and All Songs IDs are both zero based. */
 unsigned gl_mix_count(void)
@@ -46,6 +42,7 @@ int gl_mix_choose(unsigned row)
     if (id >= 0) {
         SESSION->list.pos = row;
         SESSION->active = 1;
+        SESSION->dirty = 1;
     }
     return id;
 }
@@ -59,12 +56,17 @@ int gl_mix_open(unsigned songs, unsigned title)
 
     /* A busy index must not prevent the browser from listing songs. */
     int ready = mix_restore(songs);
+    (void)ready;
+    if (!s->options.total || s->options.total > MIX_SIZE)
+        s->options = (MixOptions){MIX_DEFAULT, MIX_DEFAULT / 2};
     Mix *m = &s->list;
     if (title == 0x8b || songs != s->songs || !m->count ||
         m->count > MIX_SIZE || m->count > songs || m->pos >= m->count) {
         s->active = 0;
         u32 seed = TICKS ^ MIX_SUBTICK;
-        mix_build(m, ready ? (const uint16_t *)MIX_COUNTS : 0, songs, seed);
+        int loaded = favorites_load(songs, MIX_FLAGS);
+        mix_build(m, loaded ? MIX_FLAGS : 0, songs, seed, s->options);
+        s->dirty = 1;
         s->songs = songs;
     }
     if (m->ids[m->pos] >= songs)
@@ -121,9 +123,10 @@ void gl_mix_advance(volatile u8 *fi, int direction)
 #if GL_LOG_FILE
     gl_log(EV_MIX, 4, target + 1, FI16(2));
 #endif
-    if (FI16(2) == target + 1)
+    if (FI16(2) == target + 1) {
         m->pos = pos;
-    else
+        s->dirty = 1;
+    } else
         s->active = 0;
 }
 #endif

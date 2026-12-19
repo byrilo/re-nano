@@ -15,7 +15,8 @@
 JoinProbe gl_join;
 #endif
 #if GL_DAILY_MIX
-#include "stats.h"
+#include "session.h"
+#include "favorites.h"
 #endif
 
 #if GL_LOG_FILE
@@ -89,7 +90,7 @@ __attribute__((section(".text.entry"))) void gl_init(void)
     gl_log_reset_if_bad();
     u32 first, bad = gl_canary_check(&first);
 #if GL_DAILY_MIX
-    if (bad) stats_clear_mix();
+    if (bad) mix_reset();
 #endif
     gl_canary_fill();
     stats_reset();
@@ -275,11 +276,7 @@ void gl_service_pre(void)
     svc_last = now;
     gl_chain_service();
 #if GL_DAILY_MIX
-    if (FI16(0xf2) == 1 && FI16(2) && FI16(2) <= FI16(0) &&
-        FI16(0) == *(volatile u16 *)(SETTINGS + 0x30) && mix_restore(FI16(0)))
-        stats_poll();
-    else
-        stats_entry = 0;
+    favorites_service();
     mix_save();
 #endif
     /* diagnostics: write the log after an arm / commit / track start, so a later
@@ -367,9 +364,6 @@ void gl_started(void)
 {
     extern u32 gl_cue_declined;
     gl_cue_declined = 0;
-#if GL_DAILY_MIX
-    stats_entry = 0;
-#endif
     stats_reset();
     window = 12;
     u32 *t = (u32 *)TRACK;
