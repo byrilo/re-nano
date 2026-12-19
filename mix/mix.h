@@ -2,19 +2,16 @@
 #define NANO_MIX_H
 #include <stdint.h>
 
-enum { MIX_HALF = 25, MIX_SIZE = 50 };
+enum { MIX_SIZE = 100, MIX_DEFAULT = 50 };
 typedef struct {
     uint16_t ids[MIX_SIZE];
     uint8_t count, pos;
-    uint8_t heart[MIX_SIZE]; /* selected by rank, travels with its song */
+    uint8_t heart[MIX_SIZE];
 } Mix;
 
-/* One dense ID per song in a single library snapshot. */
-static inline void mix_played(uint16_t *plays, uint16_t id)
-{
-    if (plays[id] != UINT16_MAX)
-        ++plays[id];
-}
+typedef struct {
+    uint8_t total, favorites;
+} MixOptions;
 
-void mix_build(Mix *m, const uint16_t *plays, uint16_t n, uint32_t seed);
+void mix_build(Mix *, const volatile uint8_t *, unsigned, uint32_t, MixOptions);
 #endif
