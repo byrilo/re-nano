@@ -41,10 +41,26 @@ icons:
     movs r0, #0
     strb r0, [r1]
     strh r0, [sp]
-    movs r0, #0x87
+    @ Dispatcher saved 48 bytes. Its caller saved the key at sp+32.
+    ldr r0, [sp, #80]
+    ldr r1, =0x20000040
+    cmp r0, r1
+    ite eq
+    moveq r0, #0x8b
+    movne r0, #0x87
     strh r0, [sp, #2]
     mov r1, sp
     movs r0, #2
     fb 0x0307aeea
     .ltorg
     .org 0x120
+    @ 0307b950: key 0x20000040. Retain the original overlay close action.
+    ldrb r0, [r5, #2]
+    cmp r0, #0
+    fbne 0x0307b2d0
+    ldr r0, =0x0300e6f0
+    ldrh r0, [r0]
+    cmp r0, #6
+    fbeq 0x0307b298
+    fb 0x0307b2ee
+    .ltorg
