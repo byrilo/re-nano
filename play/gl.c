@@ -190,7 +190,7 @@ int gl_getpcm(u32 *ptr, u32 *len)
         chunks++;
         int result = gl_stash_take(ptr, len);
 #if GL_LOG_FILE == 5
-        if (!type && result == 1) join_feed(&gl_join, (const volatile u32 *)*ptr, *len);
+        if (!type && result == 1) join_feed(&gl_join, (const volatile uint32_t *)*ptr, *len);
 #endif
         return result;
     }
@@ -242,7 +242,7 @@ int gl_getpcm(u32 *ptr, u32 *len)
 #if GL_LOG_FILE == 5
         if (!type && gl_join.active) {
             gl_log(EV_SAMPLES, 5, gl_join.count, *len);
-            join_feed(&gl_join, (const volatile u32 *)*ptr, *len);
+            join_feed(&gl_join, (const volatile uint32_t *)*ptr, *len);
         }
 #endif
         pcm_frames += *len;
