@@ -15,7 +15,9 @@ static u32 scratch[8192], source[1024], loaded[1024], card[2][1024], nbytes[2];
 static u32 TICKS, calls, busy, saves;
 static u16 FAV_COUNT;
 static u8 SETTINGS[64], FAV_SOURCE = 2;
-static struct { u32 songs, library; } session = {3, 123};
+static struct { u32 songs, library, ready; } session = {3, 123, 1};
+static u8 shared_flags[3];
+#define MIX_FLAGS shared_flags
 #define SESSION (&session)
 #define GL_STASH ((uintptr_t)scratch)
 #define STOCK ((Native *)loaded)
@@ -70,16 +72,38 @@ static int fw_read(unsigned dev, unsigned addr, unsigned n, void *p)
 
 int main(void)
 {
+    u8 *flags = shared_flags;
     SETTINGS[0x30] = 3;
     Native *src = (Native *)source;
     src->magic = 0x55aa55aa;
     src->count = FAV_COUNT = 1;
     src->item[0] = (Pair){1, 8};
-    u8 flags[3];
+
     busy = 1;
     assert(!favorites_load(3, flags) && !calls);
     busy = 0;
     assert(favorites_load(3, flags) && flags[0] && !flags[1] && !flags[2]);
+    unsigned n = calls;
+    assert(favorites_load(3, flags) && calls == n);
+    favorites_reset();
+    assert(favorites_load(3, flags) && calls > n);
+    n = calls;
+    session.ready = 0;
+    assert(favorites_load(3, flags) && calls > n);
+    session.ready = 1;
+    n = calls;
+    assert(favorites_load(3, flags) && calls > n);
+    n = calls;
+    session.library++;
+    assert(favorites_load(3, flags) && calls > n);
+    session.library--;
+    n = calls;
+    assert(favorites_load(3, flags) && calls > n);
+    busy = 1;
+    assert(!favorites_load(3, flags));
+    busy = 0;
+    n = calls;
+    assert(favorites_load(3, flags) && calls > n);
     favorites_service();
     assert(nbytes[0] == 4096 && !nbytes[1]);
     src->item[1] = (Pair){1, 16};

@@ -4,5 +4,6 @@
 
 int favorites_load(unsigned songs, volatile u8 *flags);
 void favorites_service(void);
+void favorites_reset(void);
 int favorites_restore(unsigned songs);
 #endif

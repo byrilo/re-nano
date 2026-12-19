@@ -63,9 +63,38 @@ static int match(unsigned songs, volatile u8 *flags)
     return 1;
 }
 
+static struct {
+    u32 library, stamp, songs;
+} cache;
+
+void favorites_reset(void)
+{
+    cache.songs = 0;
+}
+
+static u32 stamp(void)
+{
+    return mix_checksum(SESSION->library ^ FAV_SOURCE, LIVE->item, LIVE->count * 8);
+}
+
 int favorites_load(unsigned songs, volatile u8 *flags)
 {
-    return flags && songs && songs <= MAX_SONGS && read_live() && match(songs, flags);
+    if (!flags || !songs || songs > MAX_SONGS || !read_live()) {
+        favorites_reset();
+        return 0;
+    }
+    int shared = flags == MIX_FLAGS && SESSION->ready && SESSION->songs == songs;
+    u32 key = stamp();
+    if (shared && cache.songs == songs && cache.library == SESSION->library &&
+        cache.stamp == key) return 1;
+    favorites_reset();
+    if (!match(songs, flags)) return 0;
+    if (shared) {
+        cache.library = SESSION->library;
+        cache.stamp = key;
+        cache.songs = songs;
+    }
+    return 1;
 }
 
 /* Copy only populated keys, never private settings or stale records. */
@@ -155,13 +184,15 @@ void favorites_service(void)
     static unsigned seen;
     if (!FAV_COUNT || gl_chain_busy() || (int32_t)(TICKS - due) < 0) return;
     due = TICKS + 500;
-    if (!mix_restore(*(volatile u16 *)(SETTINGS + 0x30)) || !read_live() || !LIVE->count)
+    if (!mix_restore(*(volatile u16 *)(SETTINGS + 0x30)) || !read_live() || !LIVE->count) {
+        favorites_reset();
         return;
-    u32 stamp = mix_checksum(SESSION->library ^ FAV_SOURCE, LIVE->item, LIVE->count * 8);
-    if (seen && stamp == previous) return;
+    }
+    u32 key = stamp();
+    if (seen && key == previous) return;
     if (save()) {
         seen = 1;
-        previous = stamp;
+        previous = key;
     }
 }
 
@@ -208,6 +239,7 @@ int favorites_restore(unsigned songs)
     STOCK->magic = LIVE->magic;
     STOCK->count = B->count;
     FAV_COUNT = B->count;
+    favorites_reset();
     native_save();
     native_reload();
     if (!read_live() || LIVE->count != B->count) return 0;
