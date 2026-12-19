@@ -100,6 +100,9 @@ static int map_read(unsigned slot, unsigned n, u32 library, int restore)
             MAP_BUF[5] != disk.saved_check) goto done;
         for (unsigned j = 0; j < MAX_SONGS / 8; ++j) used[j] = 0;
     }
+    /* All Songs is sorted. After an insertion the next match will usually
+     * be adjacent, even when the underlying scan order changed entirely. */
+    unsigned cursor = 0;
     for (unsigned i = 0; i < n; i += 256) {
         unsigned k = n - i > 256 ? 256 : n - i;
         fw_wdt();
@@ -109,13 +112,17 @@ static int map_read(unsigned slot, unsigned n, u32 library, int restore)
         if (mix_read(old, 512, data) != 512) goto done;
         for (unsigned j = 0; j < k; ++j) {
             if (!old[j]) continue;
-            for (unsigned p = 0; p < disk.songs; ++p) {
+            unsigned p = cursor;
+            for (unsigned tries = 0; tries < disk.songs; ++tries) {
+                if (p == disk.songs) p = 0;
                 unsigned bit = 1u << (p & 7);
                 if (IDS[p] == MAP_BUF[j] && !(used[p >> 3] & bit)) {
                     MIX_COUNTS[p] = old[j];
                     used[p >> 3] |= bit;
+                    cursor = p + 1;
                     break;
                 }
+                ++p;
             }
         }
     }
