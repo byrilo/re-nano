@@ -1,6 +1,6 @@
 #ifndef MP3_PROBE_H
 #define MP3_PROBE_H
-/* GAPLOG=2 or 3. Above the counters, inside the inactive mod40 sort area. */
+/* GAPLOG=2 or 3. Above the Favorites flags, inside the inactive mod40 sort area. */
 #define PROBE_BASE 0x0309b400u
 #define PROBE_FRAMES 1152u
 #define PROBE_DATA ((volatile u16 *)PROBE_BASE)

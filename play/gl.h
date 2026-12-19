@@ -51,10 +51,10 @@
 
 /* ---- RAM used outside the module (free while mod33 is loaded) --------------- */
 #if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
-#define GL_LOG 0x03097c00
+#define GL_LOG 0x0309a000
 #define GL_LOG_SIZE 0x1000
 #elif GL_DAILY_MIX
-#define GL_LOG       0x03096400
+#define GL_LOG       0x03098400
 #define GL_LOG_SIZE  0x1000
 #else
 #define GL_LOG       0x03095400       /* event ring, survives a service restart */
@@ -68,7 +68,7 @@
 #define GL_TEXT      0x03087c30       /* log text while flushing (all of the above idle) */
 #define GL_TEXT_END  0x03090c00
 #if GL_DAILY_MIX
-#define GL_CANARY    0x03091d00       /* reserve 4096 bytes of map scratch and 256 bytes of queue */
+#define GL_CANARY    0x03091d00       /* reserve queue, SD snapshot and Favorites scratch */
 #else
 #define GL_CANARY    0x03090c00       /* never used: canary proves the range stays free */
 #endif
