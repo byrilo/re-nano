@@ -91,6 +91,7 @@ __attribute__((section(".text.entry"))) void gl_init(void)
     u32 first, bad = gl_canary_check(&first);
 #if GL_DAILY_MIX
     if (bad) mix_reset();
+    favorites_reset();
 #endif
     gl_canary_fill();
     stats_reset();
