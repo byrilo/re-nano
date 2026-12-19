@@ -1,5 +1,9 @@
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
 #include "../mp3/stream.h"
+#if GL_LOG_FILE == 5
+#include "../mp3/join.h"
+extern JoinProbe gl_join;
+#endif
 extern MpStream *mp_current;
 extern volatile u32 mp_pos, mp_fetch;
 u32 mp_next(u32 h);

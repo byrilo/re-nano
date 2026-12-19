@@ -11,6 +11,9 @@
 #include "fw.h"
 #include "gl.h"
 #include "mp.h"
+#if GL_LOG_FILE == 5
+JoinProbe gl_join;
+#endif
 #if GL_DAILY_MIX
 #include "stats.h"
 #endif
@@ -105,7 +108,7 @@ int gl_ev1(u32 cmd, u32 data)
 {
     u32 now = gl_now_us();
     if (cmd == 5) {
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
         if (mp_capture(data)) return 1;
 #endif
         if (t_req) {
@@ -185,7 +188,11 @@ int gl_getpcm(u32 *ptr, u32 *len)
         return -1;
     if (gl_stash_pending()) {           /* final block of the previous file first */
         chunks++;
-        return gl_stash_take(ptr, len);
+        int result = gl_stash_take(ptr, len);
+#if GL_LOG_FILE == 5
+        if (!type && result == 1) join_feed(&gl_join, (const volatile u32 *)*ptr, *len);
+#endif
+        return result;
     }
     if (type == 6 && gl_chain_getpcm(ptr, len)) {   /* EOF seen: start the chain */
         chunks++;
@@ -199,7 +206,7 @@ int gl_getpcm(u32 *ptr, u32 *len)
     if (type == 6 && FLAC_SLICE[1] >= FLAC_SLICE[2] && !t_req &&
         ((CINFO[9] == 1 && CINFO[11] != 1) || (CINFO[9] != 1 && CINFO[10] == 0)))
         t_req = gl_now_us();
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
     extern volatile u32 gl_armed, gl_chain_state;
     u32 pos = mp_pos;
     if (MP_ACTIVE) {
@@ -210,13 +217,16 @@ int gl_getpcm(u32 *ptr, u32 *len)
             extern void gl_stash_clear(void);
             gl_stash_clear();
             mp_fetch = pos + 1152;
+#if GL_LOG_FILE == 5
+            join_begin(&gl_join, mp_current->pcm.end - mp_fetch);
+#endif
         }
     }
 #endif
     int r = ((glue_fn)GLUE_TAB[type])(0xA, (u32)ptr, (u32)len, 0);
 #if GL_LOG_FILE
     if (r == 1) {
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
         if (MP_ACTIVE && mp_pos == pos) {
             if (*len != 1152) mp_pos = ~0u;
             else {
@@ -228,6 +238,12 @@ int gl_getpcm(u32 *ptr, u32 *len)
 #endif
 #if GL_LOG_FILE == 2 || GL_LOG_FILE == 3
         if (!type) probe_pcm(*ptr, *len);
+#endif
+#if GL_LOG_FILE == 5
+        if (!type && gl_join.active) {
+            gl_log(EV_SAMPLES, 5, gl_join.count, *len);
+            join_feed(&gl_join, (const volatile u32 *)*ptr, *len);
+        }
 #endif
         pcm_frames += *len;
     }

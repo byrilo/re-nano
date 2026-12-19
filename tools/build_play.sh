@@ -22,13 +22,13 @@ for s in play/*.c play/*.S src/libc.c; do
   arm-none-eabi-gcc "${CFLAGS[@]}" -c "$s" -o "$o"
   objs+=("$o")
 done
-arm-none-eabi-gcc -mthumb -mcpu=cortex-m3 -nostdlib -Wl,--defsym=DAILY_MIX="${DAILY_MIX:-0}" -Wl,--defsym=MP3=$(( ${GAPLOG:-0} == 4 )) -T play/link.ld \
+arm-none-eabi-gcc -mthumb -mcpu=cortex-m3 -nostdlib -Wl,--defsym=DAILY_MIX="${DAILY_MIX:-0}" -Wl,--defsym=MP3=$(( ${GAPLOG:-0} == 4 || ${GAPLOG:-0} == 5 )) -T play/link.ld \
   -Wl,-Map="$out/play.map" -o "$out/play.elf" "${objs[@]}" -lgcc -Wl,--no-warn-rwx-segments
 arm-none-eabi-objcopy -O binary -j .text "$out/play.elf" "$out/play.bin"
 arm-none-eabi-nm -g "$out/play.elf" > "$out/play.nm"
 
 python3 tools/hooks.py patches play/hooks.txt "$fw" "$out/play.nm" > "$out/play_hooks.patch"
-if [[ ${GAPLOG:-0} == 4 ]]; then
+if [[ ${GAPLOG:-0} == 4 || ${GAPLOG:-0} == 5 ]]; then
     printf '%s\n' "33 03081b40 bl gl_mp_size" "33 03082914 bl gl_mp_read" "33 03082930 bl gl_mp_tell" > "$out/mp_hooks.txt"
     python3 tools/hooks.py patches "$out/mp_hooks.txt" "$fw" "$out/play.nm" >> "$out/play_hooks.patch"
 fi

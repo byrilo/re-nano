@@ -1,4 +1,4 @@
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
 #include "fw.h"
 #include "gl.h"
 #include "mp.h"

@@ -78,7 +78,7 @@ gl_probe_started:
     bx      ip
     .ltorg
 
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
     .global gl_mp_size
     .type gl_mp_size, %function
 gl_mp_size:

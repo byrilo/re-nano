@@ -4,6 +4,7 @@
  */
 #include "fw.h"
 #include "gl.h"
+#include "mp.h"
 
 struct ev { u32 t; u8 id, a; u16 b; u32 c; };
 struct ring {
@@ -165,6 +166,19 @@ static void flush(u32 max, char *buf, u32 room)
                 if ((j & 31) == 31) txt[txt_len++] = '\n';
             }
         }
+    }
+#endif
+#if GL_LOG_FILE == 5
+    if (!max) {
+        static const char hex[] = "0123456789abcdef";
+        out("join5 frames %u split %u stereo16 LR\r\n", gl_join.count, JOIN_SIDE);
+        for (u32 j = 0; j < gl_join.count && txt_len + 10 < txt_room; ++j) {
+            u32 v = gl_join.stereo[j];
+            for (int b = 12; b >= 0; b -= 4) txt[txt_len++] = hex[(v >> b) & 15];
+            for (int b = 28; b >= 16; b -= 4) txt[txt_len++] = hex[(v >> b) & 15];
+            if ((j & 15) == 15) txt[txt_len++] = '\n';
+        }
+        out("\r\n");
     }
 #endif
     const char *name = FS_TYPE == 3 ? "CFWGAP.TXT" : "CFWGAP  TXT";

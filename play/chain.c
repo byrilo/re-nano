@@ -143,7 +143,7 @@ void gl_chain_step_service(void)
  * something, so its RAM (the final block) stays valid. The decode handler may
  * be preempted in the middle of copying the previous block, so the chain is
  * started from the next get-PCM call, once every slice has been handed out. */
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
 /* Decode ahead while the output consumes the last five blocks. Keep
  * the tail and the first short block of the next song in one FIFO. */
 int mp_capture(u32 data)
@@ -181,7 +181,7 @@ int mp_capture(u32 data)
 
 int gl_chain_eof(void)
 {
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
     if (MP_ACTIVE && mp_fetch) {
         u32 pos = mp_fetch;
         mp_fetch = 0;
@@ -323,7 +323,7 @@ int gl_chain_ev1(u32 cmd, u32 data)
          * 0x75 and B's 0x66 never arrived; send it from here (channel 1). */
         old_h = AUDIO_H;
         AUDIO_H = gl_next_h;
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
         if (MP_ACTIVE) mp_switch();
 #endif
         gl_fd_fill(gl_next_h, gl_next_size);
@@ -357,7 +357,7 @@ int gl_chain_ev1(u32 cmd, u32 data)
             return 1;
         }
         CINFO[10] = 1;                          /* decode pending */
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
         if (MP_ACTIVE) mp_fetch = 1152;
 #endif
         send(4, 0, 1);                          /* first block of the new file */

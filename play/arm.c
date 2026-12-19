@@ -99,7 +99,7 @@ static void arm(volatile u32 *track)
     volatile u8 *sh = (volatile u8 *)GL_FI_NEXT;
     u32 why = 0;
     arm_tried = 1;
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
     if (MP_ACTIVE) gl_cur_total = mp_current->pcm.end;
     else
 #endif
@@ -127,7 +127,7 @@ static void arm(volatile u32 *track)
             struct file *f = (struct file *)(FILES + h * FILE_SIZE);
             gl_next_h = h;
             gl_next_size = f->size;
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
             if (MP_ACTIVE && !(gl_next_size = mp_next(h))) {
                 gl_next_h = -1;
                 fw_close(h);
@@ -287,7 +287,7 @@ void gl_chain_cmd(u32 cmd)
         if (gl_commit_pending)
             commit();                   /* breakpoint saving etc. must see the new entry */
         gl_stash_clear();
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
         mp_pos = ~0u;
         mp_fetch = 0;
 #endif
@@ -309,7 +309,10 @@ void gl_chain_track_start(void)
             fw_close(old);
     }
     gl_stash_clear();
-#if GL_LOG_FILE == 4
+#if GL_LOG_FILE == 4 || GL_LOG_FILE == 5
+#if GL_LOG_FILE == 5
+    gl_join.active = 0;
+#endif
     mp_current = 0;
     mp_fetch = 0;
 #endif
