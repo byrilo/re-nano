@@ -92,10 +92,16 @@ int mix_restore(unsigned songs)
 {
     if (!songs || songs > MAX_SONGS) return 0;
     if (disk.ready && songs == disk.songs) return 1;
-    if (!idle() || !library_id(songs, &disk.library)) return 0;
+    if (!idle() || (disk.retrying && (int32_t)(TICKS - disk.retry) < 0)) return 0;
+    /* A failed rebuild must never expose the temporary permutation as counts.
+     * Avoid retrying a failed SD read on every pass of the audio service. */
+    disk.ready = 0;
+    disk.retry = TICKS + 1000;
+    disk.retrying = 1;
+    if (!library_id(songs, &disk.library)) return 0;
     disk.have = disk.dirty = disk.generation = disk.last = 0;
     disk.songs = songs;
-    disk.pending = disk.retrying = 0;
+    disk.pending = 0;
     unsigned prior = 0, version = 0;
     u32 prior_id = 0;
     for (unsigned i = 0; i < 2; ++i) {
@@ -119,6 +125,7 @@ int mix_restore(unsigned songs)
             disk.dirty = 1;
         } else gl_copy(MIX_COUNTS, TEMP->counts, sizeof TEMP->counts);
     }
+    disk.retrying = 0;
     disk.ready = 1;
     return 1;
 }

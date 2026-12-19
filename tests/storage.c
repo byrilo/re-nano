@@ -134,6 +134,19 @@ static void migration(void)
     mix_save();
     restart(4);
     assert(!counts[0] && counts[1] == 64000 && counts[2] == 7 && counts[3] == 3);
+    /* Corrupt the only current map. Never commit partial counts. */
+    unsigned idx = maps[0][2] == 4 ? 0 : 1;
+    maps[idx][128] ^= 1;
+    assert(!mix_restore(5));
+    assert(!disk.ready);
+    unsigned before = writes;
+    mix_save();
+    assert(writes == before);
+    maps[idx][128] ^= 1;
+    assert(!mix_restore(5));
+    TICKS += 1001;
+    assert(mix_restore(5));
+    assert(counts[1] == 64000 && counts[3] == 3);
     /* Add a duplicate of B. Do not copy one counter into both slots. */
     entries[4] = 1;
     restart(5);
