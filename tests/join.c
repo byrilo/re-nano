@@ -5,13 +5,16 @@
 int main(void)
 {
     JoinProbe p = {0};
-    uint32_t src[7 * 1152];
-    for (unsigned i = 0; i < 7 * 1152; ++i)
+    uint32_t src[8 * 1152];
+    for (unsigned i = 0; i < 8 * 1152; ++i)
         src[i] = i | ((65535u - i) << 16);
-    unsigned end = 4 * 1152 + 522;
+    unsigned end = 5 * 1152 + 522;
     join_begin(&p, end);
-    for (unsigned i = 0; i < 4; ++i) join_feed(&p, src + i * 1152, 1152);
-    join_feed(&p, src + 4 * 1152, 522 + 47);
+    /* One glue block, four full FIFO blocks, then the mixed block. */
+    join_feed(&p, src, 1152);
+    assert(p.drop == 4 * 1152 + 522 - JOIN_SIDE);
+    for (unsigned i = 1; i < 5; ++i) join_feed(&p, src + i * 1152, 1152);
+    join_feed(&p, src + 5 * 1152, 522 + 47);
     assert(p.count == JOIN_SIDE + 47 && p.active);
     join_feed(&p, src + end + 47, 1152);
     join_feed(&p, src + end + 1199, 1152);

@@ -218,7 +218,8 @@ int gl_getpcm(u32 *ptr, u32 *len)
             gl_stash_clear();
             mp_fetch = pos + 1152;
 #if GL_LOG_FILE == 5
-            join_begin(&gl_join, mp_current->pcm.end - mp_fetch);
+            /* The glue returns the current block before the first FIFO block. */
+            join_begin(&gl_join, mp_current->pcm.end - pos);
 #endif
         }
     }

@@ -171,7 +171,7 @@ static void flush(u32 max, char *buf, u32 room)
 #if GL_LOG_FILE == 5
     if (!max) {
         static const char hex[] = "0123456789abcdef";
-        out("join5 frames %u split %u stereo16 LR\r\n", gl_join.count, JOIN_SIDE);
+        out("join5b frames %u split %u stereo16 LR\r\n", gl_join.count, JOIN_SIDE);
         for (u32 j = 0; j < gl_join.count && txt_len + 10 < txt_room; ++j) {
             u32 v = gl_join.stereo[j];
             for (int b = 12; b >= 0; b -= 4) txt[txt_len++] = hex[(v >> b) & 15];
