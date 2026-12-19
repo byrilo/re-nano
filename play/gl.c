@@ -105,6 +105,9 @@ int gl_ev1(u32 cmd, u32 data)
 {
     u32 now = gl_now_us();
     if (cmd == 5) {
+#if GL_LOG_FILE == 4
+        if (mp_capture(data)) return 1;
+#endif
         if (t_req) {
             u32 d = now - t_req;
             d_n++;
@@ -196,9 +199,33 @@ int gl_getpcm(u32 *ptr, u32 *len)
     if (type == 6 && FLAC_SLICE[1] >= FLAC_SLICE[2] && !t_req &&
         ((CINFO[9] == 1 && CINFO[11] != 1) || (CINFO[9] != 1 && CINFO[10] == 0)))
         t_req = gl_now_us();
+#if GL_LOG_FILE == 4
+    extern volatile u32 gl_armed, gl_chain_state;
+    u32 pos = mp_pos;
+    if (MP_ACTIVE) {
+        if (gl_chain_state || mp_fetch) return 2;
+        if (gl_armed && CINFO[9] == 1 && !CINFO[11] && CINFO[3] == 16 &&
+            CINFO[4] == 44100 && CINFO[5] == 2 && pos + 1152 < mp_current->pcm.end &&
+            mp_current->pcm.end - pos <= 6 * 1152) {
+            extern void gl_stash_clear(void);
+            gl_stash_clear();
+            mp_fetch = pos + 1152;
+        }
+    }
+#endif
     int r = ((glue_fn)GLUE_TAB[type])(0xA, (u32)ptr, (u32)len, 0);
 #if GL_LOG_FILE
     if (r == 1) {
+#if GL_LOG_FILE == 4
+        if (MP_ACTIVE && mp_pos == pos) {
+            if (*len != 1152) mp_pos = ~0u;
+            else {
+                mp_pos += *len;
+                u32 end = mp_current->pcm.end;
+                if (pos < end && mp_pos > end) *len = end - pos;
+            }
+        }
+#endif
 #if GL_LOG_FILE == 2 || GL_LOG_FILE == 3
         if (!type) probe_pcm(*ptr, *len);
 #endif

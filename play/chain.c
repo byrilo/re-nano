@@ -55,6 +55,7 @@ void gl_stash_clear(void)
 int gl_stash_take(u32 *ptr, u32 *len)
 {
     u32 n = stash_bytes - stash_pos, max = 0x1200 * stash_bits / 4;
+    if (MP_ACTIVE) max = 1152 * 4;
     if (n > max)
         n = max;
     u32 tog = PCM_TOGGLE & 1, dst = PCM_BUF + tog * 0x9000;
@@ -142,8 +143,59 @@ void gl_chain_step_service(void)
  * something, so its RAM (the final block) stays valid. The decode handler may
  * be preempted in the middle of copying the previous block, so the chain is
  * started from the next get-PCM call, once every slice has been handed out. */
+#if GL_LOG_FILE == 4
+/* Decode ahead while the output consumes the last five blocks. Keep
+ * the tail and the first short block of the next song in one FIFO. */
+int mp_capture(u32 data)
+{
+    if (!mp_fetch || !MP_ACTIVE) return 0;
+    volatile u32 *info = (volatile u32 *)data;
+    u32 pos = mp_fetch, src = info[7], frames = info[8];
+    Mp3Range *r = &mp_current->pcm;
+    u32 skip = pos < r->first ? r->first - pos : 0;
+    if ((src != 0x0103e1a0 && src != 0x010405a0) || frames != 1152 ||
+        skip >= frames || pos >= r->end || stash_bytes > GL_STASH_MAX - 4608) {
+        gl_log(EV_FAIL, 12, src, frames);
+        mp_fetch = 0;
+        mp_pos = pos;
+        return 0;
+    }
+    u32 take = r->end - pos;
+    if (take > frames) take = frames;
+    u32 bytes = (take - skip) * 4;
+    gl_copy((volatile void *)(GL_STASH + stash_bytes), (volatile void *)(src + skip * 4), bytes);
+    stash_bits = 16;
+    stash_bytes += bytes;
+    mp_pos = pos + frames;
+    mp_fetch = skip ? 0 : mp_pos;
+    gl_log(EV_STASH, 4, skip, bytes / 4);
+    send(4, 0, 1);
+    if (STARVED == 1) pend_decode();
+    STARVED = 0;
+    return 1;
+}
+#endif
+
 int gl_chain_eof(void)
 {
+#if GL_LOG_FILE == 4
+    if (MP_ACTIVE && mp_fetch) {
+        u32 pos = mp_fetch;
+        mp_fetch = 0;
+        if (!gl_armed || gl_chain_state || PLAY_STATE || DEC_STATE ||
+            pos < mp_current->pcm.end || pos - mp_current->pcm.end >= 1152)
+            return 0;
+        save_rate = CINFO[4];
+        save_bits = CINFO[3];
+        save_ch = CINFO[5];
+        CTL[0x74 / 4] = 0;
+        chain_t0 = gl_now_us();
+        gl_chain_state = C_CLOSING;
+        gl_log(EV_CHAIN, C_CLOSING, pos, stash_bytes - stash_pos);
+        send(0xd, 0, 1);
+        return 1;
+    }
+#endif
     if (!gl_armed || gl_chain_state != C_IDLE || PLAY_STATE != 0 || DEC_STATE != 0 ||
         CODEC_TYPE != 6 || B_CTX[0x54 / 4] != 0)
         return 0;
@@ -302,6 +354,9 @@ int gl_chain_ev1(u32 cmd, u32 data)
             return 1;
         }
         CINFO[10] = 1;                          /* decode pending */
+#if GL_LOG_FILE == 4
+        if (MP_ACTIVE) mp_fetch = 1152;
+#endif
         send(4, 0, 1);                          /* first block of the new file */
         gl_armed = 0;
         gl_commit_pending = 1;
