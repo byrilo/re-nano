@@ -10,6 +10,9 @@
  */
 #include "fw.h"
 #include "gl.h"
+#if GL_DAILY_MIX
+#include "stats.h"
+#endif
 
 u32 gl_magic;
 u32 gl_flush_req;
@@ -54,6 +57,9 @@ __attribute__((section(".text.entry"))) void gl_init(void)
     gl_magic = GL_MAGIC;
     gl_log_reset_if_bad();
     u32 first, bad = gl_canary_check(&first);
+#if GL_DAILY_MIX
+    if (bad) stats_clear_mix();
+#endif
     gl_canary_fill();
     stats_reset();
     /* a = 1: no earlier fill to compare against (first service start since boot / refresh) */
@@ -171,6 +177,9 @@ void gl_service_pre(void)
     }
     svc_last = now;
     gl_chain_service();
+#if GL_DAILY_MIX
+    stats_poll();
+#endif
     /* diagnostics: write the log after an arm / commit / track start, so a later
        freeze (watchdog reset clears RAM) still leaves the events before it */
     extern volatile u32 gl_chain_state;
@@ -250,6 +259,9 @@ void gl_started(void)
 {
     extern u32 gl_cue_declined;
     gl_cue_declined = 0;
+#if GL_DAILY_MIX
+    stats_entry = 0;
+#endif
     stats_reset();
     window = 12;
     u32 *t = (u32 *)TRACK;

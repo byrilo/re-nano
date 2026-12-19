@@ -21,4 +21,34 @@ static inline void stats_increment(volatile u8 *counts, u32 id)
     if (((value >> shift) & 15) != 15)
         counts[id >> 1] = value + (1u << shift);
 }
+/* Playback thread only. Count once after 30 seconds actually playing,
+ * or half a short track. Service ticks are 10 ms, independent of seeking. */
+static u16 stats_entry, stats_ticks;
+static u32 stats_last;
+
+static inline void stats_poll(void)
+{
+    u32 tick = TICKS, delta = tick - stats_last;
+    stats_last = tick;
+    u16 entry = FI16(2);
+    if (FI16(0xf2) != 1 || !entry || entry > MAX_SONGS) {
+        stats_entry = 0;
+        return;
+    }
+    if (stats_entry != entry) {
+        stats_entry = entry;
+        stats_ticks = 0;
+        return;
+    }
+    if (!delta || delta > 100 || stats_ticks == 65535 ||
+        PLAY_STATE || DEC_STATE)
+        return;
+    volatile u32 *track = TRACK;
+    if (!track || !track[0]) return;
+    stats_ticks += delta;
+    if (stats_ticks >= 3000 || stats_ticks * 20u >= track[0]) {
+        stats_increment(MIX_COUNTS, entry - 1);
+        stats_ticks = 65535;
+    }
+}
 #endif
