@@ -136,7 +136,7 @@ done:
 static int ensure_map(unsigned prior, u32 prior_id, unsigned version)
 {
     if (!build_ids(disk.songs)) return 0;
-    stats_clear_mix();
+    stats_clear_counts();
     int current = -1, previous = -1;
     for (unsigned i = 0; i < 2; ++i) {
         if (map_header(i) != VALID) continue;
@@ -148,7 +148,7 @@ static int ensure_map(unsigned prior, u32 prior_id, unsigned version)
     int changed = prior && (prior_id != disk.library || prior != disk.songs);
     if (changed && version == 2) {
         if (previous < 0 || !map_read(previous, prior, prior_id, 1)) {
-            stats_clear_mix();
+            stats_clear_counts();
             return 0;
         }
     }

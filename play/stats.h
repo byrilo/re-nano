@@ -14,10 +14,17 @@ _Static_assert((GL_LOG + GL_LOG_SIZE) + MAX_SONGS * 2 <= 0x0309d148, "counter bu
 #define MIX_STATE  (GL_TEXT_END + MAX_SONGS / 2)
 _Static_assert(MIX_STATE + 256 <= GL_CANARY, "Daily Mix overlaps playback guard");
 
-static inline void stats_clear_mix(void)
+static inline void stats_clear_counts(void)
 {
     for (u32 i = 0; i < MAX_SONGS; ++i)
         MIX_COUNTS[i] = 0;
+}
+
+/* A service restart reloads disk metadata while the selected queue lives
+ * outside the module. Only invalidate the queue on a cold RAM reset. */
+static inline void stats_clear_mix(void)
+{
+    stats_clear_counts();
     *(volatile u32 *)MIX_STATE = 0;
 }
 

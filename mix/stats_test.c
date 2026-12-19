@@ -28,7 +28,12 @@ static void seconds(unsigned n)
 int main(void)
 {
     ram[1024] = 123;
+    ram[1024] = 0x10000 | 1163;
+    counters[0] = 7;
+    stats_clear_counts();
+    assert(ram[1024] == (0x10000 | 1163) && counters[0] == 0);
     stats_clear_mix();
+    assert(!ram[1024]);
     assert(!ram[1024]);
     duration = 180000;
     list_id = entry_id = 1;

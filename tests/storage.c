@@ -28,7 +28,7 @@ static u16 counts[8192];
 #define mix_size(h) lengths[h]
 #define mix_free(h) ((h) >= 2)
 int gl_chain_busy(void) { return busy; }
-static void stats_clear_mix(void) { memset(counts, 0, sizeof counts); }
+static void stats_clear_counts(void) { memset(counts, 0, sizeof counts); }
 static int fw_read(unsigned dev, unsigned addr, unsigned n, void *b)
 {
     assert(dev == DEV_DB);
