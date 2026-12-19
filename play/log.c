@@ -114,7 +114,7 @@ static void out(const char *fmt, ...)
 static const char *const names[] = {
     "?", "init", "cmd", "mb1", "mb2", "pcm", "wrap", "started", "eof", "eof2", "eof3",
     "stat", "under", "f3", "flush", "cue", "arm", "chain", "fail", "commit", "stash", "disarm",
-    "mbox",
+    "mbox", "mix",
 #if GL_LOG_FILE
     "samples",
 #endif

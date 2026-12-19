@@ -35,6 +35,9 @@ int gl_mix_open(unsigned songs, unsigned title)
     }
     if (m->ids[m->pos] >= songs)
         return -1;
+#if GL_LOG_FILE
+    gl_log(EV_MIX, ready ? 1 : 2, songs, (title << 16) | (m->ids[m->pos] + 1));
+#endif
     s->active = 1;
     return m->ids[m->pos];
 }
@@ -60,6 +63,9 @@ void gl_mix_advance(volatile u8 *fi, int direction)
     struct session *s = SESSION;
     if (!direction) return;
     if (fi != FI || !gl_mix_active() || (direction != 1 && direction != -1)) {
+#if GL_LOG_FILE
+        if (s->active) gl_log(EV_MIX, 3, FI16(2), (FI16(0xf2) << 16) | (TRACK ? TRACK[7] : 255));
+#endif
         s->active = 0;
         fw_advance(fi, direction);
         return;
@@ -70,12 +76,18 @@ void gl_mix_advance(volatile u8 *fi, int direction)
     if (pos >= m->count) pos = 0;
     u16 target = m->ids[pos];
     if (target >= s->songs) {
+#if GL_LOG_FILE
+        if (s->active) gl_log(EV_MIX, 3, FI16(2), (FI16(0xf2) << 16) | (TRACK ? TRACK[7] : 255));
+#endif
         s->active = 0;
         fw_advance(fi, direction);
         return;
     }
     FI16(2) = target ? target : s->songs;
     fw_advance(fi, 1);
+#if GL_LOG_FILE
+    gl_log(EV_MIX, 4, target + 1, FI16(2));
+#endif
     if (FI16(2) == target + 1)
         m->pos = pos;
     else
