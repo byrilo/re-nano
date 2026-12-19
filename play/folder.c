@@ -1,6 +1,7 @@
 #if GL_DAILY_MIX
 #include "fw.h"
 #include "gl.h"
+#include "session.h"
 
 unsigned gl_mix_count(void);
 int gl_mix_item(unsigned row);
@@ -17,18 +18,59 @@ int gl_mix_open(unsigned songs, unsigned request);
 
 /* Mod23 keeps the visible row in [6] and the highlighted screen line in
  * [11]. Its level-zero All Songs index has the same order as the mix IDs. */
-unsigned gl_folder_count(unsigned songs, unsigned request)
+enum { NEW_MIX, MIX_SETTINGS, FIRST_SONG };
+enum { TRACKS, FAVORITES, RANDOM, APPLY, OPTIONS_COUNT };
+static unsigned in_options, editing;
+static MixOptions draft;
+
+unsigned gl_folder_count(unsigned songs, unsigned request, unsigned caller)
 {
+    /* Only the window constructor (BL at 0307b2e8) resets the cursor.
+     * Browsing past a screen edge uses the same refill routine. */
+    unsigned entering = caller == 0x0307b2ed;
+    if (entering) in_options = editing = 0;
+    if (in_options) return OPTIONS_COUNT;
     if (gl_mix_open(songs, request) < 0) return 0;
+    if (entering || request == 0x8b) mix_save();
     TITLE = 0x87;
-    unsigned n = gl_mix_count();
-    if (request == 0x8b || CURSOR[6] >= n)
-        CURSOR[6] = CURSOR[11] = CURSOR[12] = 0;
+    unsigned n = gl_mix_count() + FIRST_SONG;
+    if (entering || request == 0x8b || CURSOR[6] >= n) {
+        CURSOR[6] = FIRST_SONG;
+        CURSOR[11] = CURSOR[12] = 0;
+    }
     return n;
+}
+
+static u16 *label(u16 *text, const char *s)
+{
+    while (*s) *text++ = (u8)*s++;
+    *text = 0;
+    return text;
+}
+
+static void option_name(u16 *text, unsigned row)
+{
+    if (row >= APPLY) { label(text, "Save & Mix"); return; }
+    unsigned value = row == TRACKS ? draft.total :
+                     row == FAVORITES ? draft.favorites : draft.total - draft.favorites;
+    text = label(text, row == TRACKS ? "Tracks " : row == FAVORITES ? "Fav " : "Random ");
+    unsigned selected = editing && CURSOR[6] == row;
+    if (selected) *text++ = '<';
+    if (value >= 100) *text++ = '1';
+    if (value >= 10) *text++ = '0' + value / 10 % 10;
+    *text++ = '0' + value % 10;
+    if (selected) *text++ = '>';
+    *text = 0;
 }
 
 void gl_folder_name(u16 *text, unsigned row)
 {
+    if (in_options) { option_name(text, row); return; }
+    if (row < FIRST_SONG) {
+        label(text, row == NEW_MIX ? "New Mix" : "Mix Settings");
+        return;
+    }
+    row -= FIRST_SONG;
     int id = gl_mix_item(row);
     if (id < 0) {
         text[0] = 0;
@@ -48,20 +90,70 @@ void gl_folder_name(u16 *text, unsigned row)
     }
 }
 
+static unsigned repaint(unsigned row, int rebuild)
+{
+    CURSOR[6] = row;
+    CURSOR[11] = CURSOR[12] = 0;
+    if (rebuild) TITLE = 0x8b;
+    REFILL();
+    fw_msg_post(0x173);
+    fw_msg_post(0x18d);
+    return 0;
+}
+
+static void adjust(unsigned row, int delta)
+{
+    if (row == TRACKS) {
+        int n = draft.total + delta;
+        draft.total = n < 1 ? 1 : n > MIX_SIZE ? MIX_SIZE : n;
+    } else {
+        int f = draft.favorites + (row == RANDOM ? -delta : delta);
+        draft.favorites = f < 0 ? 0 : f;
+    }
+    if (draft.favorites > draft.total) draft.favorites = draft.total;
+}
+
 unsigned gl_folder_key(unsigned key)
 {
-    if (key == 0x20000040) return 0x40010000; /* home */
-    if (key == 0x20000004) {
-        TITLE = 0x8b;
-        REFILL();
-        fw_msg_post(0x173);
-        fw_msg_post(0x18d);
+    if (!key || fw_msg_test(1)) return key;
+    unsigned row = CURSOR[6];
+    if (in_options) {
+        if (key == 0x20000040 || key == 0x40001000) {
+            editing = in_options = 0;
+            return repaint(FIRST_SONG, 0);
+        }
+        if (key == 0x40000040) {
+            if (row == APPLY) {
+                SESSION->options = draft;
+                editing = in_options = 0;
+                return repaint(FIRST_SONG, 1);
+            }
+            editing = !editing;
+            return repaint(row, 0);
+        }
+        if (!editing) return key;
+        unsigned btn = key & 0x0fffffff;
+        if (btn == 4 || btn == 8) {
+            int step = (key >> 28) == 3 ? 5 : 1;
+            adjust(row, btn == 4 ? step : -step);
+            return repaint(row, 0);
+        }
         return 0;
     }
-    if (key != 0x40000040 || fw_msg_test(1)) return key;
+    if (key == 0x20000040) return 0x40010000;
+    if (key == 0x20000004) return repaint(FIRST_SONG, 1);
+    if (key != 0x40000040) return key;
+    if (row == NEW_MIX) return repaint(FIRST_SONG, 1);
+    if (row == MIX_SETTINGS) {
+        draft = SESSION->options;
+        in_options = 1;
+        editing = 0;
+        return repaint(0, 0);
+    }
+    row -= FIRST_SONG;
     unsigned songs = *(volatile u16 *)(SETTINGS + 0x30);
-    int id = gl_mix_item(CURSOR[6]);
-    if (id < 0 || (unsigned)id >= songs || gl_mix_choose(CURSOR[6]) != id) return 0;
+    int id = gl_mix_item(row);
+    if (id < 0 || (unsigned)id >= songs || gl_mix_choose(row) != id) return 0;
     /* Restore real library coordinates before stock opens the audio file. */
     SETTINGS[0x6f] = 0;
     SETTINGS[0x6d] = 0;
@@ -71,6 +163,7 @@ unsigned gl_folder_key(unsigned key)
     CURSOR[6] = id;
     CURSOR[11] = CURSOR[12] = 0;
     TITLE = 0x5a;
+    mix_save();
     return key;
 }
 #endif

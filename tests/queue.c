@@ -5,12 +5,13 @@
 
 #define GL_DAILY_MIX 1
 #define GL_H
-#define NANO_MIX_STATS_H
-static u16 counts[MAX_SONGS], info[128];
+#define MIX_HOST 1
+static u8 flags[MAX_SONGS];
+static u16 info[128];
 static u32 track[8], *current = track, ticks;
 static struct session session;
-#define MIX_STATE (&session)
-#define MIX_COUNTS counts
+#define SESSION (&session)
+#define MIX_FLAGS flags
 #define MIX_SUBTICK 123u
 #define TICKS ticks
 #define FI ((volatile u8 *)info)
@@ -25,6 +26,8 @@ static void fw_advance(volatile u8 *fi, int direction)
 }
 
 static int available = 1;
+void mix_save(void) {}
+int favorites_load(unsigned n, volatile u8 *out) { assert(n && out == flags); return available; }
 int mix_restore(unsigned songs) { return available && songs != 0; }
 #include "../play/queue.c"
 #define MIX_BROWSER_TEST
@@ -48,7 +51,7 @@ static void fw_msg_post(unsigned id) { (void)id; }
 
 static void refill(void)
 {
-    cursor[0] = gl_folder_count(1000, title);
+    cursor[0] = gl_folder_count(1000, title, 0);
 }
 
 static void folder_test(void)
@@ -56,14 +59,14 @@ static void folder_test(void)
     *(u16 *)(settings + 0x30) = 1000;
     settings[0x6f] = 1;
     title = 0x87;
-    for (unsigned i = 0; i < 25; ++i) counts[i] = 1;
-    refill();
-    assert(cursor[0] == 50 && !session.active && settings[0x6f] == 1);
+    for (unsigned i = 0; i < 25; ++i) flags[i] = 1;
+    cursor[0] = gl_folder_count(1000, title, 0x0307b2ed);
+    assert(cursor[6] == 2 && cursor[0] == 52 && !session.active && settings[0x6f] == 1);
     Mix old = session.list;
     for (unsigned i = 0; i < 50; ++i) {
         u16 text[129] = {0};
         text[128] = 123;
-        gl_folder_name(text, i);
+        gl_folder_name(text, i+2);
         unsigned heart = old.ids[i] < 25;
         assert((text[0] == 0x2665) == heart);
         assert(text[heart * 2] == old.ids[i] + 1);
@@ -73,13 +76,28 @@ static void folder_test(void)
     assert(gl_folder_key(0x20000040) == 0x40010000 && !session.active);
     ++ticks;
     assert(!gl_folder_key(0x20000004));
-    assert(!cursor[6] && title == 0x87 && memcmp(old.ids, session.list.ids, sizeof old.ids));
-    cursor[6] = 22;
+    assert(cursor[6] == 2 && title == 0x87 && memcmp(old.ids, session.list.ids, sizeof old.ids));
+    cursor[6] = 1;
+    assert(!gl_folder_key(0x40000040) && in_options && cursor[0] == 4);
+    assert(!gl_folder_key(0x40000040) && editing);
+    gl_folder_key(0x40000004);
+    assert(draft.total == 51);
+    gl_folder_key(0x40000040);
+    cursor[6] = RANDOM;
+    gl_folder_key(0x40000040);
+    gl_folder_key(0x40000004);
+    assert(draft.favorites == 24);
+    gl_folder_key(0x40000040);
+    cursor[6] = APPLY;
+    gl_folder_key(0x40000040);
+    assert(!in_options && cursor[0] == 53 && cursor[6] == 2);
+    assert(session.options.total == 51 && session.options.favorites == 24);
+    cursor[6] = 24;
     assert(gl_folder_key(0x40000040) == 0x40000040);
     assert(cursor[6] == session.list.ids[22] && session.active && cursor[0] == 1000);
     assert(!settings[0x6f] && title == 0x5a);
     memset(&session, 0, sizeof session);
-    memset(counts, 0, sizeof counts);
+    memset(flags, 0, sizeof flags);
 }
 
 static unsigned open_and_select(unsigned songs, unsigned title)
@@ -125,7 +143,7 @@ int main(void)
     assert(gl_mix_open(MAX_SONGS + 1, 0x87) < 0);
     info[0] = MAX_SONGS;
     FI16(0xf2) = 1;
-    for (unsigned j = 0; j < 25; ++j) counts[j] = 1000;
+    for (unsigned j = 0; j < 25; ++j) flags[j] = 1;
     info[1] = open_and_select(MAX_SONGS, 0x87);
     Mix saved = session.list;
     for (unsigned j = 0; j < gl_mix_count(); ++j) {
@@ -166,7 +184,7 @@ int main(void)
         hits += info[1] <= 25;
         gl_mix_advance(FI, 1);
     }
-    assert(hits < 25 && counts[0] == 1000);
+    assert(hits < 25 && flags[0] == 1);
     assert(gl_mix_open(MAX_SONGS, 0x87) == saved.ids[0]);
     track[7] = 1;
     u16 old = info[1];

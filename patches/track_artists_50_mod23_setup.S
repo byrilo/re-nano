@@ -89,6 +89,7 @@ artist_count:
     fbl load_module
     fbl gl_init
 4:  pop {r0, r1}
+    ldr r2, [sp, #12]           @ caller of list refill (entry vs scroll)
     fbl gl_folder_count
 5:  pop {r4, pc}
     .ltorg

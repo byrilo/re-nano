@@ -55,7 +55,7 @@ def branch(mod, site, link=True):
 assert branch(23, 0x0307aac6, False) == 0x0307b270
 assert read(23, 0x0307b290, 4) == bytes.fromhex('2de9f04f')
 assert branch(23, 0x0307b20e) == symbols['gl_folder_key']
-assert branch(23, 0x0307b24c) == symbols['gl_folder_count']
+assert branch(23, 0x0307b24e) == symbols['gl_folder_count']
 # Conditional BEQ.W to the resident title mapper (positive, below 256 KiB).
 hi, lo = struct.unpack('<HH', read(23, 0x0307b276, 4))
 assert hi & 0xffc0 == 0xf000 and lo & 0xf800 == 0x8000
