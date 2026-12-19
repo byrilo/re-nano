@@ -7,7 +7,8 @@
     ldr r1, =0x0300c170
     ldr r1, [r1]
     @ A 1000-song library refresh alone can take over 20 seconds.
-    cmp.w r1, #6000
+    movw r2, #6000
+    cmp r1, r2
     bhi 2f
     ldr r0, =0x0300cbf4
     ldr r0, [r0]
