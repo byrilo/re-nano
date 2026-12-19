@@ -1,30 +1,26 @@
 @ patch 31 0307c794
 #include "fw.inc"
-    @ Two browser debug strings end at c7ec. Both printf sites now use
-    @ the empty string at c794. Never enter this hook on folder navigation.
+    @ Both browser printf sites now use the empty string at c794.
     .word 0
 folder_start:
-    @ At all three sites r7 = FI, r0 = new list type (10 or 99).
     push {r0-r3,r4,lr}
-    ldrh r1, [r7, #0xf2]
-    strh r0, [r7, #0xf2]     @ displaced stock instruction
-    cmp r1, #1                 @ previous source must be All Songs
-    bne done
+    strh r0, [r7, #0xf2]
     ldr r4, =0x0300c190
-    ldrb r2, [r4, #0x6f]
+    ldr r1, =0x0307e1f4
+    ldr r2, [r1]
+    movs r0, #0
+    str r0, [r1]
     cmp r2, #1
-    bne done
-    ldrb r2, [r4, #0x6d]
-    and r2, r2, #4             @ keep Folder Jumping
-    adds r2, #2                @ sequential
-    strb r2, [r4, #0x6d]
-    movs r2, #0
+    ite eq
+    moveq r3, #3               @ shuffle, current directory only
+    movne r3, #2               @ sequential, current directory only
+    strb r3, [r4, #0x6d]
     strb r2, [r4, #0x6f]
+    strb r0, [r4, #0x1a1]      @ keep folder-jump setting in sync
     movw r0, #0x113
     fbl msg_post
     movw r0, #0x114
     fbl msg_post
-done:
     pop {r0-r3,r4,pc}
     .ltorg
     .org 0x58
