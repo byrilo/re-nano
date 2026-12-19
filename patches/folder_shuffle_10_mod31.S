@@ -10,13 +10,15 @@ folder_start:
     ldr r2, [r1]
     movs r0, #0
     str r0, [r1]
+    movs r3, #3                @ shuffle stays in the current folder
     cmp r2, #1
-    ite eq
-    moveq r3, #3               @ shuffle, current directory only
-    movne r3, #2               @ sequential, current directory only
+    beq apply
+    ldrb r3, [r4, #0x1a1]      @ restore user's Folder Jumping preference
+    lsls r3, #2
+    adds r3, #2                @ sequential
+apply:
     strb r3, [r4, #0x6d]
     strb r2, [r4, #0x6f]
-    strb r0, [r4, #0x1a1]      @ keep folder-jump setting in sync
     movw r0, #0x113
     fbl msg_post
     movw r0, #0x114
