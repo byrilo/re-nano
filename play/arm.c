@@ -7,6 +7,7 @@
  */
 #include "fw.h"
 #include "gl.h"
+#include "mp.h"
 
 #define fw_open      FW(0x0305beba, int, volatile u8 *name, u32 dir, u32 index, u32 fsmode, const char *mode)
 #define fw_close     FW(0x0305c388, int, int h)
@@ -58,7 +59,7 @@ static u32 arm_reason(volatile u32 *track)
 #endif
     if (!gl_enabled())
         return 1;
-    if (CODEC_TYPE != 6 || FI32(0x44) != 0)
+    if ((CODEC_TYPE != 6 && !MP_ACTIVE) || FI32(0x44) != 0)
         return 2;
     if (PLAY_STATE != 0 || DEC_STATE != 0)
         return 3;
@@ -98,7 +99,11 @@ static void arm(volatile u32 *track)
     volatile u8 *sh = (volatile u8 *)GL_FI_NEXT;
     u32 why = 0;
     arm_tried = 1;
-    gl_cur_total = read_total();
+#if GL_LOG_FILE == 4
+    if (MP_ACTIVE) gl_cur_total = mp_current->pcm.end;
+    else
+#endif
+        gl_cur_total = read_total();
     if (!gl_cur_total) {
         gl_log(EV_ARM, 10, FI16(2), 0);
         return;
@@ -122,6 +127,14 @@ static void arm(volatile u32 *track)
             struct file *f = (struct file *)(FILES + h * FILE_SIZE);
             gl_next_h = h;
             gl_next_size = f->size;
+#if GL_LOG_FILE == 4
+            if (MP_ACTIVE && !(gl_next_size = mp_next(h))) {
+                gl_next_h = -1;
+                fw_close(h);
+                gl_log(EV_ARM, 11, h, 0);
+                return;
+            }
+#endif
             snap_mode = track[0x1c / 4];
             snap_entry = FI16(2);
             snap_h = AUDIO_H;
@@ -274,6 +287,10 @@ void gl_chain_cmd(u32 cmd)
         if (gl_commit_pending)
             commit();                   /* breakpoint saving etc. must see the new entry */
         gl_stash_clear();
+#if GL_LOG_FILE == 4
+        mp_pos = ~0u;
+        mp_fetch = 0;
+#endif
         disarm(2);
         break;
     case 0xed:
@@ -292,6 +309,10 @@ void gl_chain_track_start(void)
             fw_close(old);
     }
     gl_stash_clear();
+#if GL_LOG_FILE == 4
+    mp_current = 0;
+    mp_fetch = 0;
+#endif
     disarm(4);
     arm_tried = last_why = 0;
 }

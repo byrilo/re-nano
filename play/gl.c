@@ -10,6 +10,7 @@
  */
 #include "fw.h"
 #include "gl.h"
+#include "mp.h"
 #if GL_DAILY_MIX
 #include "stats.h"
 #endif

@@ -13,6 +13,7 @@
  */
 #include "fw.h"
 #include "gl.h"
+#include "mp.h"
 
 #define mb_cmd       FW(0x03071bac, void, u32 cmd, u32 z, u32 ch)
 #define mb_data      FW(0x03071b80, void, u32 data, u32 z, u32 ch)
@@ -267,6 +268,9 @@ int gl_chain_ev1(u32 cmd, u32 data)
          * 0x75 and B's 0x66 never arrived; send it from here (channel 1). */
         old_h = AUDIO_H;
         AUDIO_H = gl_next_h;
+#if GL_LOG_FILE == 4
+        if (MP_ACTIVE) mp_switch();
+#endif
         gl_fd_fill(gl_next_h, gl_next_size);
         CTL[0x7c / 4] = 0;
         send(0x65, (u32)FD, 2);                 /* B: new file handle / size */
