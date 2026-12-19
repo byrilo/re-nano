@@ -67,4 +67,101 @@ int favorites_load(unsigned songs, volatile u8 *flags)
 {
     return flags && songs && songs <= MAX_SONGS && read_live() && match(songs, flags);
 }
+
+/* Copy only populated keys, never private settings or stale records. */
+typedef struct {
+    u32 magic, generation, library, songs, source, count;
+    Pair item[500];
+    u8 reserved[68];
+    u32 check;
+} Backup;
+#define B ((Backup *)(GL_STASH + sizeof(Work)))
+_Static_assert(sizeof(Backup) == 4096 && sizeof(Work) + sizeof(Backup) <= GL_STASH_MAX,
+               "favorites backup memory");
+#define FILE_MAGIC 0x31564146u
+
+static const char *name(unsigned slot)
+{
+    if (FS_TYPE == 3) return slot ? "DMIXFVB.DAT" : "DMIXFVA.DAT";
+    return slot ? "DMIXFVB DAT" : "DMIXFVA DAT";
+}
+
+static u32 checksum(void)
+{
+    return mix_checksum(2166136261u, B, offsetof(Backup, check));
+}
+
+enum { MISSING, VALID, BLOCKED };
+static int read_backup(unsigned slot)
+{
+    int h = fav_open("\\", name(slot), "R");
+    if (h < 0) return MISSING;
+    if (h >= NFILES) return BLOCKED;
+    int valid = fav_size(h) == sizeof *B && fav_read(B, sizeof *B, h) == sizeof *B &&
+        B->magic == FILE_MAGIC && B->count && B->count <= 500 && B->check == checksum();
+    fw_file_close(h);
+    return valid ? VALID : BLOCKED;
+}
+
+static int latest(int status[2])
+{
+    status[0] = read_backup(0);
+    u32 a = status[0] == VALID ? B->generation : 0;
+    status[1] = read_backup(1);
+    if (status[1] == VALID && (status[0] != VALID || (int32_t)(B->generation - a) > 0))
+        return 1;
+    if (status[0] == VALID) return read_backup(0) == VALID ? 0 : -2;
+    return -1;
+}
+
+static int save(void)
+{
+    int status[2];
+    int last = latest(status);
+    if (last == -2) return 0;
+    unsigned slot = last < 0 ? status[0] == BLOCKED : (last ^ 1);
+    if (last >= 0 && B->library == SESSION->library && B->songs == SESSION->songs &&
+        B->source == FAV_SOURCE && B->count == LIVE->count) {
+        unsigned i = 0;
+        while (i < B->count && B->item[i].dir == LIVE->item[i].dir &&
+               B->item[i].index == LIVE->item[i].index) ++i;
+        if (i == B->count) return 1;
+    }
+    if (status[slot] == BLOCKED) return 0;
+    u32 next = last < 0 ? 1 : B->generation + 1;
+    for (unsigned i = 0; i < sizeof *B; ++i) ((u8 *)B)[i] = 0;
+    B->magic = FILE_MAGIC;
+    B->generation = next;
+    B->library = SESSION->library;
+    B->songs = SESSION->songs;
+    B->source = FAV_SOURCE;
+    B->count = LIVE->count;
+    for (unsigned i = 0; i < B->count; ++i) B->item[i] = LIVE->item[i];
+    u32 expected = B->check = checksum();
+    int h = status[slot] == VALID ? fav_open("\\", name(slot), "W") :
+                                   fw_file_create("\\", name(slot));
+    if ((unsigned)h >= NFILES) return 0;
+    fw_wdt();
+    unsigned n = fw_file_write(B, 0, sizeof *B, h);
+    fw_file_close(h);
+    return n == sizeof *B && read_backup(slot) == VALID && B->check == expected;
+}
+
+/* Poll only in the service thread. Never infer a restore request from a
+ * valid empty list: the listener may have removed the last song. */
+void favorites_service(void)
+{
+    static u32 due, previous;
+    static unsigned seen;
+    if (!FAV_COUNT || gl_chain_busy() || (int32_t)(TICKS - due) < 0) return;
+    due = TICKS + 500;
+    if (!mix_restore(*(volatile u16 *)(SETTINGS + 0x30)) || !read_live() || !LIVE->count)
+        return;
+    u32 stamp = mix_checksum(SESSION->library ^ FAV_SOURCE, LIVE->item, LIVE->count * 8);
+    if (seen && stamp == previous) return;
+    if (save()) {
+        seen = 1;
+        previous = stamp;
+    }
+}
 #endif
