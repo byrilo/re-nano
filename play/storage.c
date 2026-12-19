@@ -49,4 +49,93 @@ static int write_slot(unsigned i, int existing)
     fw_file_close(h);
     return n == sizeof *TEMP;
 }
+
+/* Read the same All Songs permutation as mod40, followed by the title,
+ * artist and album columns written by the Nanite library scanner. */
+static int library_id(unsigned songs, u32 *out)
+{
+    static const u32 columns[] = {0x52000, SEC_HASHES + 64, SEC_HASHES + 128, SEC_HASHES + 192};
+    u32 h = 2166136261u;
+    for (unsigned i = 0; i < 4; ++i) {
+        u32 n = songs * (i ? 4 : 2);
+        u32 addr = (DB_BASE + columns[i]) * 512u;
+        while (n) {
+            unsigned k = n > 4096 ? 4096 : n;
+            fw_wdt();
+            if (fw_read(DEV_DB, addr, k, TEMP)) return 0;
+            h = mix_checksum(h, TEMP, k);
+            addr += k;
+            n -= k;
+        }
+    }
+    *out = h;
+    return 1;
+}
+
+static struct {
+    u32 generation, library, songs, retry;
+    unsigned ready, dirty, last, have, retrying;
+} disk;
+
+static int idle(void)
+{
+    if (gl_chain_busy()) return 0;
+    for (int h = 0; h < NFILES; ++h)
+        if (mix_free(h)) return 1;
+    return 0;
+}
+
+int mix_restore(unsigned songs)
+{
+    if (!songs || songs > MAX_SONGS) return 0;
+    if (disk.ready && songs == disk.songs) return 1;
+    if (!idle() || !library_id(songs, &disk.library)) return 0;
+    disk.have = disk.dirty = disk.generation = disk.last = 0;
+    disk.songs = songs;
+    stats_clear_mix();
+    for (unsigned i = 0; i < 2; ++i) {
+        if (read_slot(i) != VALID) continue;
+        if (disk.have && (int32_t)(TEMP->generation - disk.generation) <= 0) continue;
+        disk.have = 1;
+        disk.generation = TEMP->generation;
+        disk.last = i;
+        if (TEMP->songs == songs && TEMP->library == disk.library)
+            gl_copy(MIX_COUNTS, TEMP->counts, sizeof TEMP->counts);
+        else
+            stats_clear_mix();
+    }
+    disk.ready = 1;
+    return 1;
+}
+
+void mix_changed(void) { disk.dirty = 1; }
+
+void mix_save(void)
+{
+    if (!disk.dirty || !disk.ready || (disk.retrying && (int32_t)(TICKS - disk.retry) < 0)
+        || !idle()) return;
+    disk.retry = TICKS + 1000;
+    disk.retrying = 1;
+    unsigned i = disk.have ? disk.last ^ 1 : 0;
+    int status = read_slot(i);
+    if (!disk.have && status == BLOCKED) status = read_slot(++i);
+    if (status == BLOCKED || (status == VALID && (!disk.have ||
+        (int32_t)(TEMP->generation - disk.generation) > 0))) return;
+    if (disk.have && (read_slot(disk.last) != VALID ||
+        TEMP->generation != disk.generation)) return;
+    for (unsigned j = 0; j < sizeof TEMP->reserved; ++j) TEMP->reserved[j] = 0;
+    TEMP->magic = MIX_MAGIC;
+    TEMP->version = 1;
+    TEMP->generation = disk.generation + 1;
+    TEMP->songs = disk.songs;
+    TEMP->library = disk.library;
+    gl_copy(TEMP->counts, MIX_COUNTS, sizeof TEMP->counts);
+    u32 expected = TEMP->check = mix_check(TEMP);
+    if (!write_slot(i, status != MISSING)) return;
+    if (read_slot(i) != VALID || TEMP->check != expected) return;
+    disk.generation++;
+    disk.last = i;
+    disk.have = 1;
+    disk.dirty = disk.retrying = 0;
+}
 #endif
