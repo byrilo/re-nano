@@ -110,6 +110,9 @@ static const char *const names[] = {
     "?", "init", "cmd", "mb1", "mb2", "pcm", "wrap", "started", "eof", "eof2", "eof3",
     "stat", "under", "f3", "flush", "cue", "arm", "chain", "fail", "commit", "stash", "disarm",
     "mbox",
+#if GL_LOG_FILE
+    "samples",
+#endif
 };
 
 extern u32 gl_svc_n, gl_svc_min, gl_svc_max, gl_svc_sum;

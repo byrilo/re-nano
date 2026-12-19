@@ -83,6 +83,9 @@ enum {
     EV_INIT = 1, EV_CMD, EV_MB1, EV_MB2, EV_PCM, EV_WRAP, EV_STARTED, EV_EOF, EV_EOF2,
     EV_EOF3, EV_STAT, EV_UNDER, EV_F3, EV_FLUSH, EV_CUE, EV_ARM, EV_CHAIN, EV_FAIL, EV_COMMIT,
     EV_STASH, EV_DISARM, EV_MBOX,
+#if GL_LOG_FILE
+    EV_SAMPLES,
+#endif
 };
 void gl_log(u32 id, u32 a, u32 b, u32 c);
 void gl_log_flush(void);

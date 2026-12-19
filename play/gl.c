@@ -14,6 +14,12 @@
 #include "stats.h"
 #endif
 
+#if GL_LOG_FILE
+/* Count every block including priming, before gl_started resets chunk stats.
+ * Compare a full uninterrupted track against the host Xing sample count. */
+static volatile u32 pcm_frames;
+#endif
+
 u32 gl_magic;
 u32 gl_flush_req;
 u32 gl_log_file = GL_LOG_FILE;
@@ -152,6 +158,10 @@ int gl_getpcm(u32 *ptr, u32 *len)
         ((CINFO[9] == 1 && CINFO[11] != 1) || (CINFO[9] != 1 && CINFO[10] == 0)))
         t_req = gl_now_us();
     int r = ((glue_fn)GLUE_TAB[type])(0xA, (u32)ptr, (u32)len, 0);
+#if GL_LOG_FILE
+    if (r == 1)
+        pcm_frames += *len;
+#endif
     if (r == 1)
         chunks++;
     else if (r == 2)
@@ -244,6 +254,12 @@ u32 gl_wrap_enter(u32 lr)
     for (u32 i = 0; sites[i].ret; i++)
         if (sites[i].ret == lr) {
             gl_log(EV_WRAP, 0, i, CODEC_TYPE);
+#if GL_LOG_FILE
+            if (sites[i].ret == 0x0308201a)
+                pcm_frames = 0;
+            if (sites[i].target == 0x03082d30)
+                gl_log(EV_SAMPLES, CODEC_TYPE, FI16(2), pcm_frames);
+#endif
             if (sites[i].target == 0x03082d30)      /* track end: about to tear down */
                 window = 12;
             if (sites[i].ret == 0x0308201a)         /* AudioStart entry: stock track start */
