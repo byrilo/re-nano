@@ -55,11 +55,11 @@ def branch(mod, site, link=True):
 assert branch(23, 0x0307aac6, False) == 0x0307b270
 assert read(23, 0x0307b290, 4) == bytes.fromhex('2de9f04f')
 assert branch(23, 0x0307b20e) == symbols['gl_folder_key']
-for start, stop, target in [(0x0307b220, 0x0307b270, 'gl_folder_count'),
-                            (0x0307b270, 0x0307b290, 'gl_folder_name')]:
-    # The name hook uses a conditional B.W, the count hook uses BL.
-    assert start < symbols[target] < player['bss_exec']
-    assert read(23, start, stop - start) != bytes(stop - start)
+assert branch(23, 0x0307b24c) == symbols['gl_folder_count']
+# Conditional BEQ.W to the resident title mapper (positive, below 256 KiB).
+hi, lo = struct.unpack('<HH', read(23, 0x0307b276, 4))
+assert hi & 0xffc0 == 0xf000 and lo & 0xf800 == 0x8000
+assert 0x0307b27a + ((hi & 63) << 12) + ((lo & 2047) << 1) == symbols['gl_folder_name']
 for site in (0x0307d4ba, 0x0307d824, 0x0307d84e):
     hi, lo = struct.unpack('<HH', read(31, site, 4))
     assert hi & 0xfc00 == 0xf400 and lo & 0xf800 == 0xf800
