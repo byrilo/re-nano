@@ -27,6 +27,60 @@ static void fw_advance(volatile u8 *fi, int direction)
 static int available = 1;
 int mix_restore(unsigned songs) { return available && songs != 0; }
 #include "../play/queue.c"
+#define MIX_BROWSER_TEST
+static u16 title, cursor[16];
+static u8 settings[256];
+#define CURSOR cursor
+#define TITLE title
+#define SETTINGS settings
+static void fixture_name(u16 *text, unsigned id)
+{
+    text[0] = id + 1;
+    for (unsigned i = 1; i < 127; ++i) text[i] = 'x';
+    text[127] = 0;
+}
+#define STOCK_NAME fixture_name
+static void refill(void);
+#define REFILL refill
+static int fw_msg_test(unsigned id) { (void)id; return 0; }
+static void fw_msg_post(unsigned id) { (void)id; }
+#include "../play/folder.c"
+
+static void refill(void)
+{
+    cursor[0] = gl_folder_count(1000, title);
+}
+
+static void folder_test(void)
+{
+    *(u16 *)(settings + 0x30) = 1000;
+    settings[0x6f] = 1;
+    title = 0x87;
+    for (unsigned i = 0; i < 25; ++i) counts[i] = 1;
+    refill();
+    assert(cursor[0] == 50 && !session.active && settings[0x6f] == 1);
+    Mix old = session.list;
+    for (unsigned i = 0; i < 50; ++i) {
+        u16 text[129] = {0};
+        text[128] = 123;
+        gl_folder_name(text, i);
+        unsigned heart = old.ids[i] < 25;
+        assert((text[0] == 0x2665) == heart);
+        assert(text[heart * 2] == old.ids[i] + 1);
+        assert(!text[127] && text[128] == 123);
+    }
+    cursor[6] = 34;
+    assert(gl_folder_key(0x20000040) == 0x40010000 && !session.active);
+    ++ticks;
+    assert(!gl_folder_key(0x20000004));
+    assert(!cursor[6] && title == 0x87 && memcmp(old.ids, session.list.ids, sizeof old.ids));
+    cursor[6] = 22;
+    assert(gl_folder_key(0x40000040) == 0x40000040);
+    assert(cursor[6] == session.list.ids[22] && session.active && cursor[0] == 1000);
+    assert(!settings[0x6f] && title == 0x5a);
+    memset(&session, 0, sizeof session);
+    memset(counts, 0, sizeof counts);
+}
 
 static unsigned open_and_select(unsigned songs, unsigned title)
 {
@@ -65,6 +119,7 @@ static void first_launch(void)
 
 int main(void)
 {
+    folder_test();
     first_launch();
     assert(gl_mix_open(0, 0x87) < 0);
     assert(gl_mix_open(MAX_SONGS + 1, 0x87) < 0);

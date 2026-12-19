@@ -6,7 +6,7 @@ unsigned gl_mix_count(void);
 int gl_mix_item(unsigned row);
 unsigned gl_mix_heart(unsigned row);
 int gl_mix_choose(unsigned row);
-int gl_mix_open(unsigned songs, unsigned title);
+int gl_mix_open(unsigned songs, unsigned request);
 
 #ifndef MIX_BROWSER_TEST
 #define TITLE (*(volatile u16 *)0x0300e7f4)
@@ -17,12 +17,12 @@ int gl_mix_open(unsigned songs, unsigned title);
 
 /* Mod23 keeps the visible row in [6] and the highlighted screen line in
  * [11]. Its level-zero All Songs index has the same order as the mix IDs. */
-unsigned gl_folder_count(unsigned songs, unsigned title)
+unsigned gl_folder_count(unsigned songs, unsigned request)
 {
-    if (gl_mix_open(songs, title) < 0) return 0;
+    if (gl_mix_open(songs, request) < 0) return 0;
     TITLE = 0x87;
     unsigned n = gl_mix_count();
-    if (title == 0x8b || CURSOR[6] >= n)
+    if (request == 0x8b || CURSOR[6] >= n)
         CURSOR[6] = CURSOR[11] = CURSOR[12] = 0;
     return n;
 }
