@@ -89,5 +89,5 @@ artist_count:
 2:  movs r0, #0
 3:  pop {r4, pc}
     .ltorg
-    .org 0x116                          @ never extend past 0x0307b2ad
+    .org 0x114                          @ never extend past 0x0307b2ad
 #endif
