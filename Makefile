@@ -22,6 +22,17 @@ BLOB    := out/gen/cfw_blob.patch out/gen/cfw_hooks.patch
 PLAYSRC := $(wildcard play/*.c play/*.S play/*.h play/*.ld) src/fw.h src/libc.c
 PLAY    := out/gen/play_blob.patch out/gen/play_hooks.patch
 GAPLOG  ?= 0
+DAILY_MIX ?= 0
+export DAILY_MIX
+PLAYSRC += $(wildcard mix/*.h mix/*.c)
+CONFIG := out/gen/config-$(DAILY_MIX)-$(GAPLOG)
+
+$(CONFIG):
+	@mkdir -p out/gen
+	@rm -f out/gen/config-*
+	@touch $@
+
+.DEFAULT_GOAL := all
 
 ifeq ($(filter grouped-target,$(.FEATURES)),)
 $(error GNU make 4.3 or newer needed (on macOS: brew install make, then run gmake))
@@ -50,7 +61,7 @@ $(BLOB) out/gen/syms.inc &: $(SRC) src/hooks.txt tools/build_blob.sh tools/hooks
 	tools/build_blob.sh out/gen $(FW)
 
 # resident playback module (gapless), firmware module 35; play_syms.inc for patches/*.S
-$(PLAY) out/gen/play_syms.inc &: $(PLAYSRC) play/hooks.txt tools/build_play.sh tools/hooks.py
+$(PLAY) out/gen/play_syms.inc &: $(CONFIG) $(PLAYSRC) play/hooks.txt tools/build_play.sh tools/hooks.py
 	GAPLOG=$(GAPLOG) tools/build_play.sh out/gen $(FW)
 
 # stock code, new date: the loader boots the newest valid copy, so the original
@@ -63,7 +74,7 @@ recovery: check
 	$(FWTOOL) patch $(FW) out/recovery/NANOV300.IMG --date $(DATE)
 	$(FWTOOL) crc out/recovery/NANOV300.IMG
 
-out/gen/%.patch: patches/%.S patches/fw.inc out/gen/syms.inc out/gen/play_syms.inc tools/asm2patch.sh
+out/gen/%.patch: patches/%.S patches/fw.inc patches/daily_icon.inc $(CONFIG) out/gen/syms.inc out/gen/play_syms.inc tools/asm2patch.sh
 	tools/asm2patch.sh $< $@
 
 verify:

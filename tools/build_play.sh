@@ -12,7 +12,7 @@ mkdir -p "$out/play_obj"
 CFLAGS=(-mthumb -mcpu=cortex-m3 -Os -std=gnu11 -ffreestanding -fno-builtin-printf
         -fno-common -fno-strict-aliasing
         -Wall -Wextra -Werror -Wno-unused-parameter -Iplay -Isrc -I"$out"
-        -DGL_LOG_FILE="${GAPLOG:-0}")        # make GAPLOG=1: gapless diagnostics log CFWGAP.TXT
+        -DGL_DAILY_MIX="${DAILY_MIX:-0}" -DGL_LOG_FILE="${GAPLOG:-0}")        # make GAPLOG=1: gapless diagnostics log CFWGAP.TXT
 python3 tools/hooks.py wraps play/hooks.txt "$fw" > "$out/play_wraps.h"
 
 objs=()
