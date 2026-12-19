@@ -20,7 +20,7 @@
 #define fw_wdt() ((void)0)
 static MixSnapshot files[2], scratch;
 static u32 lengths[2], writes, TICKS, FS_TYPE, busy, fail, db;
-static u8 counts[4096];
+static u16 counts[8192];
 #define mix_size(h) lengths[h]
 #define mix_free(h) ((h) >= 2)
 int gl_chain_busy(void) { return busy; }

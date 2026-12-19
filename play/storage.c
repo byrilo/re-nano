@@ -33,8 +33,8 @@ static int read_slot(unsigned i)
     unsigned size = mix_size(h);
     int status = BLOCKED;
     if (size <= sizeof *TEMP && size >= 8 && mix_read(TEMP, size, h) == size &&
-        TEMP->magic == MIX_MAGIC && TEMP->version == 1)
-        status = size == sizeof *TEMP && mix_valid(TEMP) ? VALID : DAMAGED;
+        TEMP->magic == MIX_MAGIC && (TEMP->version == 1 || TEMP->version == 2))
+        status = size == (TEMP->version == 1 ? 4608 : sizeof *TEMP) && mix_valid(TEMP) ? VALID : DAMAGED;
     fw_file_close(h);
     return status;
 }
@@ -102,10 +102,14 @@ int mix_restore(unsigned songs)
         disk.generation = TEMP->generation;
         disk.saved_check = TEMP->check;
         disk.last = i;
-        if (TEMP->songs == songs && TEMP->library == disk.library)
-            gl_copy(MIX_COUNTS, TEMP->counts, sizeof TEMP->counts);
-        else
-            stats_clear_mix();
+        stats_clear_mix();
+        if (TEMP->songs == songs && TEMP->library == disk.library) {
+            if (TEMP->version == 1) {
+                const u8 *old = (const u8 *)TEMP->counts;
+                for (unsigned j = 0; j < songs; ++j)
+                    MIX_COUNTS[j] = (old[j / 2] >> (4 * (j & 1))) & 15;
+            } else gl_copy(MIX_COUNTS, TEMP->counts, sizeof TEMP->counts);
+        }
     }
     disk.ready = 1;
     return 1;
@@ -139,7 +143,7 @@ void mix_save(void)
         TEMP->generation != disk.generation || TEMP->check != disk.saved_check)) return;
     for (unsigned j = 0; j < sizeof TEMP->reserved; ++j) TEMP->reserved[j] = 0;
     TEMP->magic = MIX_MAGIC;
-    TEMP->version = 1;
+    TEMP->version = 2;
     TEMP->generation = disk.generation + 1;
     TEMP->songs = disk.songs;
     TEMP->library = disk.library;
