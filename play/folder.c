@@ -2,6 +2,9 @@
 #include "fw.h"
 #include "gl.h"
 #include "session.h"
+#ifndef MIX_BROWSER_TEST
+#include "favorites.h"
+#endif
 
 unsigned gl_mix_count(void);
 int gl_mix_item(unsigned row);
@@ -19,8 +22,8 @@ int gl_mix_open(unsigned songs, unsigned request);
 /* Mod23 keeps the visible row in [6] and the highlighted screen line in
  * [11]. Its level-zero All Songs index has the same order as the mix IDs. */
 enum { NEW_MIX, MIX_SETTINGS, FIRST_SONG };
-enum { TRACKS, FAVORITES, RANDOM, APPLY, OPTIONS_COUNT };
-static unsigned in_options, editing;
+enum { TRACKS, FAVORITES, RANDOM, APPLY, RESTORE, OPTIONS_COUNT };
+static unsigned in_options, editing, restore_status;
 static MixOptions draft;
 
 unsigned gl_folder_count(unsigned songs, unsigned request, unsigned caller)
@@ -50,6 +53,11 @@ static u16 *label(u16 *text, const char *s)
 
 static void option_name(u16 *text, unsigned row)
 {
+    if (row == RESTORE) {
+        const char *names[] = {"Restore Favs", "Confirm?", "Restored", "Not restored"};
+        label(text, names[restore_status]);
+        return;
+    }
     if (row >= APPLY) { label(text, "Save & Mix"); return; }
     unsigned value = row == TRACKS ? draft.total :
                      row == FAVORITES ? draft.favorites : draft.total - draft.favorites;
@@ -118,11 +126,19 @@ unsigned gl_folder_key(unsigned key)
     if (!key || fw_msg_test(1)) return key;
     unsigned row = CURSOR[6];
     if (in_options) {
+        if (row != RESTORE || key != 0x40000040) restore_status = 0;
         if (key == 0x20000040 || key == 0x40001000) {
             editing = in_options = 0;
             return repaint(FIRST_SONG, 0);
         }
         if (key == 0x40000040) {
+            if (row == RESTORE) {
+                if (restore_status == 1) {
+                    unsigned n = *(volatile u16 *)(SETTINGS + 0x30);
+                    restore_status = favorites_restore(n) ? 2 : 3;
+                } else restore_status = 1;
+                return repaint(RESTORE, 0);
+            }
             if (row == APPLY) {
                 SESSION->options = draft;
                 editing = in_options = 0;
@@ -146,6 +162,7 @@ unsigned gl_folder_key(unsigned key)
     if (row == NEW_MIX) return repaint(FIRST_SONG, 1);
     if (row == MIX_SETTINGS) {
         draft = SESSION->options;
+        restore_status = 0;
         in_options = 1;
         editing = 0;
         return repaint(0, 0);

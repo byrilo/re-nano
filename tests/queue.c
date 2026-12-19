@@ -43,6 +43,8 @@ static void fixture_name(u16 *text, unsigned id)
     text[127] = 0;
 }
 #define STOCK_NAME fixture_name
+static unsigned restores;
+static int favorites_restore(unsigned n) { ++restores; return n == 1000; }
 static void refill(void);
 #define REFILL refill
 static int fw_msg_test(unsigned id) { (void)id; return 0; }
@@ -78,7 +80,13 @@ static void folder_test(void)
     assert(!gl_folder_key(0x20000004));
     assert(cursor[6] == 2 && title == 0x87 && memcmp(old.ids, session.list.ids, sizeof old.ids));
     cursor[6] = 1;
-    assert(!gl_folder_key(0x40000040) && in_options && cursor[0] == 4);
+    assert(!gl_folder_key(0x40000040) && in_options && cursor[0] == 5);
+    cursor[6] = RESTORE;
+    gl_folder_key(0x40000040);
+    assert(!restores);
+    gl_folder_key(0x40000040);
+    assert(restores == 1 && restore_status == 2);
+    cursor[6] = TRACKS;
     assert(!gl_folder_key(0x40000040) && editing);
     gl_folder_key(0x40000004);
     assert(draft.total == 51);
