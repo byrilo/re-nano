@@ -24,7 +24,8 @@ static void fw_advance(volatile u8 *fi, int direction)
     FI16(2) = 1 + (index + info[0]) % info[0];
 }
 
-int mix_restore(unsigned songs) { return songs != 0; }
+static int available = 1;
+int mix_restore(unsigned songs) { return available && songs != 0; }
 #include "../play/queue.c"
 
 int main(void)
@@ -50,6 +51,20 @@ int main(void)
     ticks++;
     info[1] = gl_mix_open(MAX_SONGS, 0x8b) + 1;
     assert(memcmp(saved.ids, session.list.ids, sizeof saved.ids));
+    available = 0;
+    ticks++;
+    info[1] = gl_mix_open(MAX_SONGS, 0x8b) + 1;
+    assert(session.list.count == 50);
+    saved = session.list;
+    hits = 0;
+    for (unsigned i = 0; i < 50; ++i) {
+        assert(gl_mix_active() && info[1] == saved.ids[i] + 1);
+        for (unsigned j = 0; j < i; ++j) assert(saved.ids[j] != saved.ids[i]);
+        hits += info[1] <= 25;
+        gl_mix_advance(FI, 1);
+    }
+    assert(hits < 25 && counts[0] == 1000);
+    assert(gl_mix_open(MAX_SONGS, 0x87) == saved.ids[0]);
     track[7] = 1;
     u16 old = info[1];
     gl_mix_advance(FI, 1);

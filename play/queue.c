@@ -23,12 +23,14 @@ int gl_mix_open(unsigned songs, unsigned title)
     if (!songs || songs > MAX_SONGS)
         return -1;
 
-    if (!mix_restore(songs)) return -1;
+    /* The browser has already switched to All Songs. Returning -1 here
+     * would strand the user in its sorted list when the SD index is busy. */
+    int ready = mix_restore(songs);
     Mix *m = &s->list;
     if (title == 0x8b || songs != s->songs || !m->count ||
         m->count > MIX_SIZE || m->pos >= m->count) {
         u32 seed = TICKS ^ MIX_SUBTICK;
-        mix_build(m, (const uint16_t *)MIX_COUNTS, songs, seed);
+        mix_build(m, ready ? (const uint16_t *)MIX_COUNTS : 0, songs, seed);
         s->songs = songs;
     }
     if (m->ids[m->pos] >= songs)

@@ -56,7 +56,7 @@ static unsigned favorites(Mix *m, const uint16_t *plays, unsigned n, uint32_t *s
 void mix_build(Mix *m, const uint16_t *plays, uint16_t n, uint32_t seed)
 {
     if (!seed) seed = 0x791eca45;
-    unsigned fixed = favorites(m, plays, n, &seed);
+    unsigned fixed = plays ? favorites(m, plays, n, &seed) : 0;
     unsigned room = MIX_SIZE - fixed, seen = 0;
     for (unsigned i = 0; i < n; ++i) {
         unsigned j = 0;
