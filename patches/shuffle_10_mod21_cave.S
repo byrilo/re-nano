@@ -87,6 +87,9 @@ strip_extra:
     ldrsh.w r1, [r4]
     adr     r3, icon_table
     fbl     0x03050a54                  @ draw icon table[r2] at (r0, r1)
+#if GL_DAILY_MIX
+    fbl     0x0307b8b0
+#endif
 1:  pop     {r0-r6, lr}
     fb      0x0305082e
     .ltorg

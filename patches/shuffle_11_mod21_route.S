@@ -3,4 +3,8 @@
 @ patch 21 0307aedc
 #include "fw.inc"
     .equ    shuffle_route, 0x0307a89c
+#if GL_DAILY_MIX
+    fb      0x0307b8d0
+#else
     fb      shuffle_route
+#endif
