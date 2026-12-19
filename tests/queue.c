@@ -28,6 +28,14 @@ static int available = 1;
 int mix_restore(unsigned songs) { return available && songs != 0; }
 #include "../play/queue.c"
 
+static unsigned open_and_select(unsigned songs, unsigned title)
+{
+    int id = gl_mix_open(songs, title);
+    assert(id >= 0 && !session.active && !gl_mix_pos());
+    assert(gl_mix_item(0) == id && gl_mix_choose(0) == id);
+    return id + 1;
+}
+
 /* A readable, empty history is the normal first launch. */
 static void first_launch(void)
 {
@@ -37,11 +45,12 @@ static void first_launch(void)
         ticks = seed;
         FI16(0) = 1000;
         FI16(0xf2) = 1;
-        FI16(2) = gl_mix_open(1000, 0x87) + 1;
-        assert(session.list.count == 50);
+        FI16(2) = open_and_select(1000, 0x87);
+        assert(gl_mix_count() == 50);
         unsigned char seen[1001] = {0};
         unsigned first = FI16(2), rises = 0;
         for (unsigned j = 0; j < 50; ++j) {
+            assert(!gl_mix_heart(j));
             unsigned id = FI16(2);
             assert(gl_mix_active() && id && id <= 1000 && !seen[id]);
             seen[id] = 1;
@@ -62,8 +71,20 @@ int main(void)
     info[0] = MAX_SONGS;
     FI16(0xf2) = 1;
     for (unsigned j = 0; j < 25; ++j) counts[j] = 1000;
-    info[1] = gl_mix_open(MAX_SONGS, 0x87) + 1;
+    info[1] = open_and_select(MAX_SONGS, 0x87);
     Mix saved = session.list;
+    for (unsigned j = 0; j < gl_mix_count(); ++j) {
+        assert(gl_mix_item(j) == saved.ids[j]);
+        assert(gl_mix_heart(j) == (saved.ids[j] < 25));
+    }
+    assert(gl_mix_item(50) == -1 && !gl_mix_heart(50));
+    info[1] = gl_mix_choose(19) + 1;
+    assert(info[1] == saved.ids[19] + 1 && gl_mix_active());
+    assert(gl_mix_open(MAX_SONGS, 0x87) == saved.ids[19]);
+    assert(gl_mix_choose(~0u) == -1 && gl_mix_active() && gl_mix_pos() == 19);
+    gl_mix_advance(FI, 1);
+    assert(gl_mix_pos() == 20 && info[1] == saved.ids[20] + 1);
+    info[1] = gl_mix_choose(0) + 1;
     unsigned hits = 0;
     for (unsigned i = 0; i < 50; i++) {
         assert(gl_mix_active() && info[1] == saved.ids[i] + 1);
@@ -76,11 +97,11 @@ int main(void)
     gl_mix_advance(FI, 0);
     assert(gl_mix_open(MAX_SONGS, 0x87) == saved.ids[49]);
     ticks++;
-    info[1] = gl_mix_open(MAX_SONGS, 0x8b) + 1;
+    info[1] = open_and_select(MAX_SONGS, 0x8b);
     assert(memcmp(saved.ids, session.list.ids, sizeof saved.ids));
     available = 0;
     ticks++;
-    info[1] = gl_mix_open(MAX_SONGS, 0x8b) + 1;
+    info[1] = open_and_select(MAX_SONGS, 0x8b);
     assert(session.list.count == 50);
     saved = session.list;
     hits = 0;

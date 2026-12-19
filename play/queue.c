@@ -15,11 +15,45 @@ struct session {
 _Static_assert(sizeof(struct session) <= 256, "Daily Mix state too large");
 #define SESSION ((struct session *)MIX_STATE)
 
-/* The media browser passes its All Songs count and title before simulating Select. */
+/* Browser rows and All Songs IDs are both zero based. */
+unsigned gl_mix_count(void)
+{
+    struct session *s = SESSION;
+    return s->songs && s->songs <= MAX_SONGS && s->list.count <= MIX_SIZE &&
+           s->list.count <= s->songs ? s->list.count : 0;
+}
+
+unsigned gl_mix_pos(void)
+{
+    unsigned pos = SESSION->list.pos;
+    return pos < gl_mix_count() ? pos : 0;
+}
+
+int gl_mix_item(unsigned row)
+{
+    struct session *s = SESSION;
+    return row < gl_mix_count() && s->list.ids[row] < s->songs ? s->list.ids[row] : -1;
+}
+
+unsigned gl_mix_heart(unsigned row)
+{
+    return gl_mix_item(row) >= 0 && SESSION->list.heart[row] == 1;
+}
+
+int gl_mix_choose(unsigned row)
+{
+    int id = gl_mix_item(row);
+    if (id >= 0) {
+        SESSION->list.pos = row;
+        SESSION->active = 1;
+    }
+    return id;
+}
+
+/* Visiting the folder leaves the playback cursor unchanged. */
 int gl_mix_open(unsigned songs, unsigned title)
 {
     struct session *s = SESSION;
-    s->active = 0;
     if (!songs || songs > MAX_SONGS)
         return -1;
 
@@ -28,7 +62,8 @@ int gl_mix_open(unsigned songs, unsigned title)
     int ready = mix_restore(songs);
     Mix *m = &s->list;
     if (title == 0x8b || songs != s->songs || !m->count ||
-        m->count > MIX_SIZE || m->pos >= m->count) {
+        m->count > MIX_SIZE || m->count > songs || m->pos >= m->count) {
+        s->active = 0;
         u32 seed = TICKS ^ MIX_SUBTICK;
         mix_build(m, ready ? (const uint16_t *)MIX_COUNTS : 0, songs, seed);
         s->songs = songs;
@@ -38,7 +73,6 @@ int gl_mix_open(unsigned songs, unsigned title)
 #if GL_LOG_FILE
     gl_log(EV_MIX, ready ? 1 : 2, songs, (title << 16) | (m->ids[m->pos] + 1));
 #endif
-    s->active = 1;
     return m->ids[m->pos];
 }
 
