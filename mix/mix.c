@@ -2,12 +2,7 @@
 
 static unsigned score_at(const uint16_t *plays, unsigned id)
 {
-#if GL_DAILY_MIX
-    const volatile uint8_t *packed = (const volatile uint8_t *)plays;
-    return (packed[id >> 1] >> ((id & 1) * 4)) & 15;
-#else
     return plays[id];
-#endif
 }
 
 static uint32_t pick(uint32_t *seed, uint32_t bound)

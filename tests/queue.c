@@ -6,7 +6,7 @@
 #define GL_DAILY_MIX 1
 #define GL_H
 #define NANO_MIX_STATS_H
-static u16 counts[2048], info[128];
+static u16 counts[MAX_SONGS], info[128];
 static u32 track[8], *current = track, ticks;
 static struct session session;
 #define MIX_STATE (&session)
@@ -33,8 +33,7 @@ int main(void)
     assert(gl_mix_open(MAX_SONGS + 1, 0x87) < 0);
     info[0] = MAX_SONGS;
     FI16(0xf2) = 1;
-    memset(counts, 0xff, 12);
-    ((u8 *)counts)[12] = 15;
+    for (unsigned j = 0; j < 25; ++j) counts[j] = 1000;
     info[1] = gl_mix_open(MAX_SONGS, 0x87) + 1;
     Mix saved = session.list;
     unsigned hits = 0;

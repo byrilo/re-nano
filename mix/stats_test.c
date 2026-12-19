@@ -5,6 +5,8 @@ typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
 #define MAX_SONGS 8192
+static u16 counters[MAX_SONGS];
+#define MIX_COUNTS counters
 static u32 ram[1024 + 64];
 #define GL_TEXT_END ((uintptr_t)ram)
 #define GL_CANARY (GL_TEXT_END + sizeof ram)
@@ -35,27 +37,31 @@ int main(void)
     seconds(29);
     PLAY_STATE = 3;
     seconds(90);
-    assert(!ram[0]);
+    assert(!counters[0]);
     PLAY_STATE = 0;
     seconds(120);
-    assert(ram[0] == 1);
+    assert(counters[0] == 1);
     duration = 10000;
     entry_id = 2;
     seconds(5);
-    assert(ram[0] == 1);
+    assert(counters[0] == 1);
     seconds(1);
-    assert(ram[0] == 17);
+    assert(counters[0] == 1 && counters[1] == 1);
     list_id = 4;
     entry_id = 3;
     seconds(90);
-    assert(ram[0] == 17);
+    assert(counters[0] == 1 && counters[1] == 1);
     list_id = 1;
     entry_id = 8192;
     seconds(7);
-    assert(MIX_COUNTS[4095] == 16);
+    assert(MIX_COUNTS[8191] == 1);
     entry_id = 8193;
     seconds(7);
     assert(!ram[1024]);
     for (unsigned i = 0; i < 32; ++i) stats_increment(MIX_COUNTS, 0);
-    assert(MIX_COUNTS[0] == 31);
+    assert(MIX_COUNTS[0] == 33);
+    counters[0] = 65534;
+    stats_increment(counters, 0);
+    stats_increment(counters, 0);
+    assert(counters[0] == 65535);
 }

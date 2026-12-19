@@ -6,24 +6,25 @@ void mix_changed(void);
 void mix_save(void);
 
 /* Hot counters live in playback RAM. Storage is handled in the service thread. */
-#define MIX_COUNTS ((volatile u8 *)GL_TEXT_END)
+/* Above the playback log, inside mod40's second sort buffer. */
+#ifndef MIX_COUNTS
+#define MIX_COUNTS ((volatile u16 *)0x03097400)
+_Static_assert(0x03097400 + MAX_SONGS * 2 <= 0x0309d148, "counter buffer overflow");
+#endif
 #define MIX_STATE  (GL_TEXT_END + MAX_SONGS / 2)
 _Static_assert(MIX_STATE + 256 <= GL_CANARY, "Daily Mix overlaps playback guard");
 
 static inline void stats_clear_mix(void)
 {
-    for (u32 i = 0; i < MAX_SONGS / 2; ++i)
+    for (u32 i = 0; i < MAX_SONGS; ++i)
         MIX_COUNTS[i] = 0;
     *(volatile u32 *)MIX_STATE = 0;
 }
 
 /* Index in All Songs, not an album-relative track number. */
-static inline void stats_increment(volatile u8 *counts, u32 id)
+static inline void stats_increment(volatile u16 *counts, u32 id)
 {
-    u32 shift = (id & 1) * 4;
-    u8 value = counts[id >> 1];
-    if (((value >> shift) & 15) != 15)
-        counts[id >> 1] = value + (1u << shift);
+    if (counts[id] < 65535) ++counts[id];
 }
 /* Playback thread only. Count once after 30 seconds actually playing,
  * or half a short track. Service ticks are 10 ms, independent of seeking. */
@@ -51,9 +52,9 @@ static inline void stats_poll(void)
     if (!track || !track[0]) return;
     stats_ticks += delta;
     if (stats_ticks >= 3000 || stats_ticks * 20u >= track[0]) {
-        u8 before = MIX_COUNTS[(entry - 1) >> 1];
+        u16 before = MIX_COUNTS[entry - 1];
         stats_increment(MIX_COUNTS, entry - 1);
-        if (before != MIX_COUNTS[(entry - 1) >> 1]) mix_changed();
+        if (before != MIX_COUNTS[entry - 1]) mix_changed();
         stats_ticks = 65535;
     }
 }
