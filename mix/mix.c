@@ -47,3 +47,20 @@ static unsigned favorites(Mix *m, const uint16_t *plays, unsigned n, uint32_t *s
     }
     return size;
 }
+
+void mix_build(Mix *m, const uint16_t *plays, uint16_t n, uint32_t seed)
+{
+    if (!seed) seed = 0x791eca45;
+    unsigned fixed = favorites(m, plays, n, &seed);
+    unsigned room = MIX_SIZE - fixed, seen = 0;
+    for (unsigned i = 0; i < n; ++i) {
+        unsigned j = 0;
+        while (j < fixed && m->ids[j] != i) ++j;
+        if (j != fixed) continue;
+        unsigned slot = seen < room ? seen : pick(&seed, seen + 1);
+        if (slot < room) m->ids[fixed + slot] = i;
+        ++seen;
+    }
+    m->count = n < MIX_SIZE ? n : MIX_SIZE;
+    m->pos = 0;
+}
