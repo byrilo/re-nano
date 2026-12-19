@@ -169,7 +169,10 @@ int mp_capture(u32 data)
     mp_pos = pos + frames;
     mp_fetch = skip ? 0 : mp_pos;
     gl_log(EV_STASH, 4, skip, bytes / 4);
-    send(4, 0, 1);
+    /* Match the glue's decode request. Only close/open use the
+     * deferred service slot, which can take longer than one frame. */
+    mb_cmd(4, 0, 1);
+    mb_data(0, 0, 1);
     if (STARVED == 1) pend_decode();
     STARVED = 0;
     return 1;
