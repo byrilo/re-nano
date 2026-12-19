@@ -74,6 +74,9 @@ static void folder_test(void)
         assert(text[heart * 2] == old.ids[i] + 1);
         assert(!text[127] && text[128] == 123);
     }
+    assert(cursor[11] == 1 && cursor[12] == 1);
+    assert(!gl_folder_key(0x40000008) && cursor[6] == 1 && cursor[11] == 1);
+    assert(!gl_folder_key(0x40000004) && cursor[6] == 2 && cursor[11] == 1);
     cursor[6] = 34;
     assert(gl_folder_key(0x20000040) == 0x40010000 && !session.active);
     ++ticks;

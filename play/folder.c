@@ -39,7 +39,7 @@ unsigned gl_folder_count(unsigned songs, unsigned request, unsigned caller)
     unsigned n = gl_mix_count() + FIRST_SONG;
     if (entering || request == 0x8b || CURSOR[6] >= n) {
         CURSOR[6] = FIRST_SONG;
-        CURSOR[11] = CURSOR[12] = 0;
+        CURSOR[11] = CURSOR[12] = 1;
     }
     return n;
 }
@@ -75,7 +75,9 @@ void gl_folder_name(u16 *text, unsigned row)
 {
     if (in_options) { option_name(text, row); return; }
     if (row < FIRST_SONG) {
-        label(text, row == NEW_MIX ? "New Mix" : "Mix Settings");
+        /* Only two lines fit. Expand the header when moving up. */
+        label(text, row == NEW_MIX ? "New Mix" :
+                    CURSOR[6] == FIRST_SONG ? "New / Settings" : "Mix Settings");
         return;
     }
     row -= FIRST_SONG;
@@ -101,7 +103,7 @@ void gl_folder_name(u16 *text, unsigned row)
 static unsigned repaint(unsigned row, int rebuild)
 {
     CURSOR[6] = row;
-    CURSOR[11] = CURSOR[12] = 0;
+    CURSOR[11] = CURSOR[12] = !in_options && row && row <= FIRST_SONG;
     if (rebuild) TITLE = 0x8b;
     REFILL();
     fw_msg_post(0x173);
@@ -156,6 +158,8 @@ unsigned gl_folder_key(unsigned key)
         }
         return 0;
     }
+    if (key == 0x40000008 && row == FIRST_SONG) return repaint(MIX_SETTINGS, 0);
+    if (key == 0x40000004 && row == MIX_SETTINGS) return repaint(FIRST_SONG, 0);
     if (key == 0x20000040) return 0x40010000;
     if (key == 0x20000004) return repaint(FIRST_SONG, 1);
     if (key != 0x40000040) return key;
