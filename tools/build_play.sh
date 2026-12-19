@@ -67,5 +67,5 @@ with open(f"{out}/play_blob.patch", "w") as f:
     f.write("modtab:%d:%s\n" % (MOD, ",".join("%08x" % w for w in entry)))
     f.write("%d:%08x:%s\n" % (STAGE_MOD, STAGE, data.hex()))
 print("play module: %d bytes code+data, %d bytes bss, RAM 0x%08x..0x%08x (%d bytes free)" % (
-    len(data), bss_end - bss, start, bss_end, 0x03095400 - bss_end))
+    len(data), bss_end - bss, start, bss_end, syms["__play_limit"] - bss_end))
 PY

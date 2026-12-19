@@ -16,6 +16,7 @@ MEMORY
     RAM (rwx) : ORIGIN = 0x03093400, LENGTH = (MP3 ? 0x4800 : DAILY_MIX ? 0x3000 : 0x2000)
 }
 
+__play_limit = ORIGIN(RAM) + LENGTH(RAM);
 ENTRY(gl_init)
 
 SECTIONS
