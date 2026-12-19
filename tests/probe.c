@@ -12,6 +12,12 @@ int main(void)
     for (unsigned i = 0; i < PROBE_FRAMES; ++i)
         assert(mono[i] == 0x9000 + i);
     assert(!mono[PROBE_FRAMES]);
+    assert(tail_address(0x01026000, 4) == 0x01026008);
+    assert(!tail_address(0, 0));
+    assert(!tail_address(0x01026001, 0));
+    assert(!tail_address(0x01042000, 0));
+    assert(!tail_address(0x01026000, 0xffffffff));
+    assert(!tail_address(0x01048460, 0));
     unsigned hits = 0;
     for (unsigned i = 0; i < 959; ++i) {
         int a = probe_slot(289739, i * PROBE_FRAMES);
