@@ -29,7 +29,7 @@ PATCHES := $(filter-out patches/daily_%.patch,$(PATCHES))
 ASM := $(filter-out patches/daily_%.S,$(ASM))
 GEN := $(ASM:patches/%.S=out/gen/%.patch)
 else
-PATCHES := out/gen/menu_stage.patch $(PATCHES)
+PATCHES := out/gen/menu_stage.patch $(filter-out patches/daily_%.patch,$(PATCHES)) $(filter patches/daily_%.patch,$(PATCHES))
 out/gen/menu_stage.patch: tools/menu_stage.py $(FW) tools/rknano_fw.py
 	@mkdir -p $(@D)
 	$(PY) tools/menu_stage.py $(FW) > $@.tmp && mv $@.tmp $@
