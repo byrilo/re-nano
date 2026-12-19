@@ -12,8 +12,12 @@ shuffle_key:
     fbl     get_key
     ldr     r1, =0x0300e7f4             @ browser title string id
     ldrh    r2, [r1]
+#if GL_DAILY_MIX
+    fb      0x0307b200
+#else
     cmp     r2, #0x85
     bne     1f
+#endif
     movs    r2, #0x5a                   @ "All Songs"
     strh    r2, [r1]
     ldr     r4, =0x0300ea58             @ cursor: [0] count, [1] top, [5] level, [6] index

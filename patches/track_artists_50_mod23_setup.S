@@ -58,3 +58,36 @@ artist_count:
     movhi   r0, #0
 1:  pop     {r4, pc}
     .ltorg
+#if GL_DAILY_MIX
+#include "play_syms.inc"
+    .org 0x68                           @ 0x0307b200, from shuffle_key
+    cmp r2, #0x85
+    fbeq 0x0307b15e                     @ stock Shuffle continuation
+    cmp r2, #0x87
+    beq 1f
+    cmp r2, #0x8b
+    bne 3f
+1:  movs r0, #0x5a
+    strh r0, [r1]
+    ldr r4, =0x0300ea58
+    ldr r0, =gl_magic
+    ldr r0, [r0]
+    ldr r1, =0x35334c47
+    cmp r0, r1
+    bne 2f
+    ldrh r0, [r4]
+    mov r1, r2
+    fbl gl_mix_open
+    cmp r0, #0
+    blt 2f
+    ldrh r1, [r4]
+    cmp r0, r1
+    bhs 2f
+    strh r0, [r4, #12]
+    ldr r0, =0x40000040
+    pop {r4, pc}
+2:  movs r0, #0
+3:  pop {r4, pc}
+    .ltorg
+    .org 0x116                          @ never extend past 0x0307b2ad
+#endif
