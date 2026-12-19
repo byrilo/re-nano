@@ -43,4 +43,24 @@ ResumeRecord resume_capture(ResumePoint p, uint32_t generation, int enabled,
     }
     return r;
 }
+typedef struct {
+    unsigned enabled, normal_boot, usb_absent, headphones_connected;
+    unsigned user_input, paused, record_erased;
+} ResumeBoot;
+
+/* Call once after stock restores the paused track and position. All positive
+ * confirmations must be explicit, including durable invalidation of the saved
+ * record. Never wait for headphones or USB removal to start music later. */
+int resume_take(ResumeRecord *record, uint32_t generation, ResumePoint restored,
+                ResumeBoot b)
+{
+    ResumeRecord r = *record;
+    *record = (ResumeRecord){0};
+    return b.enabled == 1 && b.normal_boot == 1 && b.usb_absent == 1 &&
+           b.headphones_connected == 1 && !b.user_input && b.paused == 1 &&
+           b.record_erased == 1 && generation && generation == r.generation &&
+           r.check == resume_check(r) && resume_valid(r.point) &&
+           r.point.card == restored.card && r.point.track == restored.track &&
+           r.point.duration == restored.duration && r.point.position == restored.position;
+}
 #endif
