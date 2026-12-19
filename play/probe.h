@@ -1,6 +1,6 @@
 #ifndef MP3_PROBE_H
 #define MP3_PROBE_H
-/* GAPLOG=2 only. Above the counters, inside the inactive mod40 sort area. */
+/* GAPLOG=2 or 3. Above the counters, inside the inactive mod40 sort area. */
 #define PROBE_BASE 0x0309b400u
 #define PROBE_FRAMES 1152u
 #define PROBE_DATA ((volatile u16 *)PROBE_BASE)
@@ -16,6 +16,18 @@ static inline int probe_slot(u32 bytes, u32 pos)
     if (bytes == 289739) return 0;
     if (bytes == 601955) return 2;
     return -1;
+}
+
+/* mod73 0x01002e4c and 0x01002ec4: two stereo buffers, offset in
+ * halfwords. Accept only aligned, complete blocks inside B's audio RAM. */
+static inline u32 tail_address(u32 base, u32 offset)
+{
+    if (offset > 0x8000 || base < 0x010242b4 || base >= 0x01048460 || (base & 1))
+        return 0;
+    u32 p = base + offset * 2;
+    if (p <= 0x010429a0 - 4608 || (p >= 0x01043c48 && p <= 0x01048460 - 4608))
+        return p;
+    return 0;
 }
 
 static inline void probe_copy(volatile u16 *dst, const volatile u16 *pcm)

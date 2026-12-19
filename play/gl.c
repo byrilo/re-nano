@@ -18,7 +18,7 @@
 /* Count every block including priming, before gl_started resets chunk stats.
  * Compare a full uninterrupted track against the host Xing sample count. */
 static volatile u32 pcm_frames;
-#if GL_LOG_FILE == 2
+#if GL_LOG_FILE >= 2
 #include "probe.h"
 volatile u32 probe_mask;
 static void probe_pcm(u32 ptr, u32 frames)
@@ -27,7 +27,13 @@ static void probe_pcm(u32 ptr, u32 frames)
     if (frames != PROBE_FRAMES || !ptr || (ptr & 1) || h >= NFILES ||
         CINFO[3] != 16 || CINFO[4] != 44100 || CINFO[5] != 2) return;
     u32 size = ((volatile struct file *)(FILES + h * FILE_SIZE))->size;
+#if GL_LOG_FILE == 3
+    /* Padded control, first block beyond the original 461 blocks. */
+    if (size != 290365 || pcm_frames != 531072) return;
+    int slot = 2;
+#else
     int slot = probe_slot(size, pcm_frames);
+#endif
     if (slot < 0) return;
     probe_copy(PROBE_DATA + slot * PROBE_FRAMES, (const volatile u16 *)ptr);
     probe_mask |= 1u << slot;
@@ -114,6 +120,23 @@ int gl_ev1(u32 cmd, u32 data)
     if (gl_chain_ev1(cmd, data))
         return 1;
     if (cmd == 6) {
+#if GL_LOG_FILE == 3
+        /* EOF IRQ, before stock closes B. No file I/O or decoder commands. */
+        if (CODEC_TYPE == 0 && CINFO[3] == 16 && CINFO[4] == 44100 && CINFO[5] == 2 &&
+            pcm_frames == 531072 && AUDIO_H < NFILES &&
+            ((volatile struct file *)(FILES + AUDIO_H * FILE_SIZE))->size == 289739) {
+            u32 off = *(volatile u32 *)0x01022104;
+            for (unsigned i = 0; i < 2; ++i) {
+                u32 base = ((volatile u32 *)0x010429a0)[i];
+                u32 addr = tail_address(base, off);
+                gl_log(EV_EOF, i, off, base);
+                if (addr) {
+                    probe_copy(PROBE_DATA + i * PROBE_FRAMES, (const volatile u16 *)addr);
+                    probe_mask |= 1u << i;
+                }
+            }
+        }
+#endif
         if (CODEC_TYPE == 6) {
             u32 idx = B_OUTIDX, frames = B_FRAMES, bits = CINFO[3];
             u32 ptr = idx < 2 ? B_OUTTAB[idx] + B_OUTOFF : 0;
@@ -175,7 +198,7 @@ int gl_getpcm(u32 *ptr, u32 *len)
     int r = ((glue_fn)GLUE_TAB[type])(0xA, (u32)ptr, (u32)len, 0);
 #if GL_LOG_FILE
     if (r == 1) {
-#if GL_LOG_FILE == 2
+#if GL_LOG_FILE >= 2
         if (!type) probe_pcm(*ptr, *len);
 #endif
         pcm_frames += *len;
@@ -217,7 +240,7 @@ void gl_service_pre(void)
     /* diagnostics: write the log after an arm / commit / track start, so a later
        freeze (watchdog reset clears RAM) still leaves the events before it */
     extern volatile u32 gl_chain_state;
-    if (GL_LOG_FILE != 2 && gl_log_file && gl_flush_req && gl_chain_state == 0 && !gl_stash_pending() && gl_log_dirty()) {
+    if (GL_LOG_FILE < 2 && gl_log_file && gl_flush_req && gl_chain_state == 0 && !gl_stash_pending() && gl_log_dirty()) {
         gl_flush_req = 0;
         gl_log_flush_n(400);
         svc_last = 0;

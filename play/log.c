@@ -89,7 +89,7 @@ u32 gl_canary_check(u32 *first)
     return bad;
 }
 
-#if GL_LOG_FILE == 2
+#if GL_LOG_FILE >= 2
 #include "probe.h"
 #endif
 
@@ -147,10 +147,14 @@ static void flush(u32 max, char *buf, u32 room)
             out(" %s", gl_wrap_tag(e->b));
         out("\r\n");
     }
-#if GL_LOG_FILE == 2
+#if GL_LOG_FILE >= 2
     if (!max) {
         static const char digits[] = "0123456789abcdef";
+#if GL_LOG_FILE == 3
+        out("probe3 mask %x\r\n", probe_mask);
+#else
         out("probe2 mask %x\r\n", probe_mask);
+#endif
         for (unsigned k = 0; k < 3; ++k) {
             if (!(probe_mask & (1u << k))) continue;
             out("left %u\r\n", k);
