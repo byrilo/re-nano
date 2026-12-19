@@ -164,4 +164,56 @@ void favorites_service(void)
         previous = stamp;
     }
 }
+
+#ifndef MIX_HOST
+#define STOCK ((volatile Native *)0x03075674)
+#define native_save FW(0x0307070e, void, void)
+#define native_reload FW(0x03070736, void, void)
+#endif
+
+/* Explicit menu command only. Require an empty list in storage AND RAM.
+ * Never write raw sectors. Use the same save and reload as stock Add. */
+int favorites_restore(unsigned songs)
+{
+    if (FAV_COUNT || gl_chain_busy() || !mix_restore(songs)) return 0;
+    int status[2];
+    if (latest(status) < 0 || B->library != SESSION->library || B->songs != songs ||
+        B->source != FAV_SOURCE || B->count > songs) return 0;
+    /* Require every favorite to match a distinct live database record. */
+    u8 *found = (u8 *)W->order;
+    for (unsigned j = 0; j < B->count; ++j) {
+        if (!B->item[j].index) return 0;
+        found[j] = 0;
+        for (unsigned k = 0; k < j; ++k)
+            if (B->item[k].index == B->item[j].index && B->item[k].dir == B->item[j].dir)
+                return 0;
+    }
+    unsigned left = B->count;
+    for (unsigned i = 0; i < songs && left; ++i) {
+        if (!(i & 31)) fw_wdt();
+        if (fw_read(DEV_DB, DB_BASE * 512u + i * 2048u, 8, &W->key)) return 0;
+        for (unsigned j = 0; j < B->count; ++j)
+            if (!found[j] && B->item[j].index == W->key.index &&
+                B->item[j].dir == W->key.dir) {
+                found[j] = 1;
+                --left;
+                break;
+            }
+    }
+    if (left || !read_live() || LIVE->count || FAV_COUNT || B->source != FAV_SOURCE ||
+        *(volatile u16 *)(SETTINGS + 0x30) != songs || B->check != checksum()) return 0;
+    for (unsigned i = 0; i < 500; ++i)
+        STOCK->item[i] = i < B->count ? B->item[i] : (Pair){0, 0};
+    for (unsigned i = 0; i < sizeof LIVE->tail; ++i) STOCK->tail[i] = LIVE->tail[i];
+    STOCK->magic = LIVE->magic;
+    STOCK->count = B->count;
+    FAV_COUNT = B->count;
+    native_save();
+    native_reload();
+    if (!read_live() || LIVE->count != B->count) return 0;
+    for (unsigned i = 0; i < B->count; ++i)
+        if (LIVE->item[i].dir != B->item[i].dir || LIVE->item[i].index != B->item[i].index)
+            return 0;
+    return 1;
+}
 #endif
