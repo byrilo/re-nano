@@ -23,34 +23,46 @@ static struct {int active; Mix list;} session;
 #define fw_file_create(d,p) 0
 #define fw_file_close(h) ((void)0)
 #define fw_file_write(b,o,n,h) (fail?0:(memcpy(disk,b,n),size=n))
+static u32 TICKS, busy;
+#define gl_chain_busy() busy
 #include "../play/resume.c"
+static void start(void)
+{
+    known = paused = retry_at = PLAY_STATE = 0;
+    gl_resume_service();
+}
 int main(void)
 {
     SETTINGS[0x6c]=1;
     SETTINGS[0x66]=test_id;
-    settings[0x68/4]=32050;
+    settings[0x68/4]=80000;
     assert(!gl_resume_boot());
-    gl_resume_shutdown();
+    busy=1;
+    start();
+    assert(!size);
+    busy=0;
+    gl_resume_service();
     assert(size==512 && gl_resume_boot() && !gl_resume_boot());
+    start();
     PLAY_STATE=3;
-    gl_resume_shutdown();
+    gl_resume_service();
+    TICKS+=51;
+    gl_resume_service();
     assert(!gl_resume_boot());
-    PLAY_STATE=0;
-    gl_resume_shutdown();
+    start();
     SETTINGS[0x66]++;
     assert(!gl_resume_boot());
     SETTINGS[0x66]--;
-    gl_resume_shutdown();
-    settings[0x68/4]=1234;
+    start();
+    settings[0x68/4]=99000;
     assert(!gl_resume_boot());
     settings[0x68/4]=32050;
-    gl_resume_shutdown();
+    start();
     fail=1;
     assert(!gl_resume_boot());
     fail=0;
     disk[0]^=1;
     assert(!gl_resume_boot());
-    gl_resume_shutdown();
+    start();
     assert(!gl_resume_boot());
 }
-

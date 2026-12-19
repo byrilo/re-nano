@@ -3,6 +3,7 @@
 #include "fw.h"
 #include "gl.h"
 #include "session.h"
+int gl_chain_busy(void);
 #define resume_open FW(0x0305c1c2, int, const char *, const char *, const char *)
 #define resume_read FW(FREAD_ADDR, u32, void *, u32, u32)
 #define resume_size(h) (((struct file *)(FILES + FILE_SIZE * (h)))->size)
@@ -28,7 +29,7 @@ static int read_ticket(void)
     if (h < 0) return 0;
     if (h >= NFILES) return -1;
     int ok = resume_size(h) == sizeof rec && resume_read(&rec, sizeof rec, h) == sizeof rec &&
-             rec.magic == 0x3152414e && rec.checksum == check();
+             (rec.magic == 0x3152414e || rec.magic == 0x3252414e) && rec.checksum == check();
     fw_file_close(h);
     return ok ? 1 : -1;
 }
@@ -41,22 +42,41 @@ static int store(int exists)
     fw_file_close(h);
     return n == sizeof rec;
 }
-void gl_resume_shutdown(void)
+/* Write once when playback starts or the ordinal changes. During power
+ * down the decoder may already be stopped and the card unavailable. */
+static u32 last_id, last_duration, retry_at, pause_at;
+static unsigned paused, known;
+void gl_resume_service(void)
 {
+    u32 now = TICKS;
     unsigned id = FI16(2);
     u32 pos = TRACK ? TRACK[1] : 0, duration = TRACK ? TRACK[0] : 0;
-    int playing = !PLAY_STATE && !DEC_STATE && id && id < 65535 && pos && pos < duration;
-    int exists = read_ticket();
-    if (exists < 0 || (!playing && (!exists || !rec.ordinal))) return;
-    for (unsigned i = 0; i < sizeof rec; ++i) ((u8 *)&rec)[i] = 0;
-    rec.magic = 0x3152414e;
-    if (playing) {
-        rec.ordinal = id;
-        rec.position = pos;
-        rec.duration = duration;
-        rec.mix = SESSION->active && FI16(0xf2) == 1;
+    if (PLAY_STATE == 3) {
+        if (!paused) { paused = 1; pause_at = now; }
+        if (now - pause_at < 50) return;
+        id = duration = 0;
+    } else {
+        paused = 0;
+        if (PLAY_STATE || DEC_STATE || !id || id >= 65535 || !pos || pos >= duration) return;
     }
-    store(exists);
+    if (known && id == last_id && duration == last_duration) return;
+    if ((retry_at && (int32_t)(now - retry_at) < 0) || gl_chain_busy()) return;
+    retry_at = now + 500;
+    int exists = read_ticket();
+    if (exists < 0) return;
+    if (id || (exists && rec.ordinal)) {
+        for (unsigned i = 0; i < sizeof rec; ++i) ((u8 *)&rec)[i] = 0;
+        rec.magic = 0x3252414e;
+        rec.ordinal = id;
+        rec.position = id ? pos : 0;
+        rec.duration = duration;
+        rec.mix = id && SESSION->active && FI16(0xf2) == 1;
+        if (!store(exists)) return;
+    }
+    known = 1;
+    last_id = id;
+    last_duration = duration;
+    retry_at = 0;
 }
 int gl_resume_boot(void)
 {
@@ -66,7 +86,7 @@ int gl_resume_boot(void)
     int match = !SETTINGS[0x42] && SETTINGS[0x6c] == 1 &&
         id < 65535 && id == *(volatile u16 *)(SETTINGS + 0x66) &&
         saved && saved < rec.duration &&
-        (saved > rec.position ? saved - rec.position : rec.position - saved) <= 3000;
+        (rec.magic == 0x3252414e || (saved > rec.position ? saved - rec.position : rec.position - saved) <= 3000);
     rec.ordinal = 0;
     if (!store(1) || read_ticket() != 1 || rec.ordinal || !match) return 0;
     if (mix && mix_restore(*(volatile u16 *)(SETTINGS + 0x30))) {

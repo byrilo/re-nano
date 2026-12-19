@@ -6,7 +6,8 @@
     cbnz r0, 2f
     ldr r1, =0x0300c170
     ldr r1, [r1]
-    cmp.w r1, #1000
+    @ A 1000-song library refresh alone can take over 20 seconds.
+    cmp.w r1, #6000
     bhi 2f
     ldr r0, =0x0300cbf4
     ldr r0, [r0]
@@ -15,6 +16,11 @@
     cmp r0, #1
     mov.w r0, #0
     beq 2f
+    ldr r1, =attempted
+    ldr r2, [r1]
+    cbnz r2, 2f
+    movs r2, #1
+    str r2, [r1]
     ldr r0, =gl_magic
     ldr r0, [r0]
     ldr r1, =0x35334c47
@@ -27,3 +33,6 @@
 1:  fbl gl_resume_boot
 2:  pop {r4, pc}
     .ltorg
+    .align 2
+attempted:
+    .word 0

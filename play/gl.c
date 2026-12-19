@@ -277,6 +277,8 @@ void gl_service_pre(void)
     svc_last = now;
     gl_chain_service();
 #if GL_DAILY_MIX
+    extern void gl_resume_service(void);
+    gl_resume_service();
     favorites_service();
     mix_save();
 #endif
