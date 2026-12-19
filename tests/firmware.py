@@ -37,3 +37,11 @@ hi, lo = struct.unpack('<HH', read(33, 0x0308238a, 4))
 assert hi & 0xfc00 == 0xf000 and lo & 0xf800 == 0xf800
 assert 0x0308238e + ((hi & 1023) << 12) + ((lo & 2047) << 1) == symbols['gl_mix_advance']
 print('Daily Mix image layout passed')
+
+if '--mp3' in sys.argv:
+    for site, name in [(0x03081b40, 'gl_mp_size'), (0x03082914, 'gl_mp_read'),
+                       (0x03082930, 'gl_mp_tell')]:
+        hi, lo = struct.unpack('<HH', read(33, site, 4))
+        assert hi & 0xfc00 == 0xf000 and lo & 0xf800 == 0xf800
+        assert site + 4 + ((hi & 1023) << 12) + ((lo & 2047) << 1) == symbols[name]
+    print('MP3 hooks passed')
