@@ -89,6 +89,10 @@ u32 gl_canary_check(u32 *first)
     return bad;
 }
 
+#if GL_LOG_FILE == 2
+#include "probe.h"
+#endif
+
 /* ---- text output ------------------------------------------------------------- */
 static char *txt;
 static u32 txt_len, txt_room;
@@ -143,6 +147,22 @@ static void flush(u32 max, char *buf, u32 room)
             out(" %s", gl_wrap_tag(e->b));
         out("\r\n");
     }
+#if GL_LOG_FILE == 2
+    if (!max) {
+        static const char digits[] = "0123456789abcdef";
+        out("probe2 mask %x\r\n", probe_mask);
+        for (unsigned k = 0; k < 3; ++k) {
+            if (!(probe_mask & (1u << k))) continue;
+            out("left %u\r\n", k);
+            for (unsigned j = 0; j < PROBE_FRAMES && txt_len + 6 < txt_room; ++j) {
+                unsigned v = PROBE_DATA[k * PROBE_FRAMES + j];
+                for (int b = 12; b >= 0; b -= 4)
+                    txt[txt_len++] = digits[(v >> b) & 15];
+                if ((j & 31) == 31) txt[txt_len++] = '\n';
+            }
+        }
+    }
+#endif
     const char *name = FS_TYPE == 3 ? "CFWGAP.TXT" : "CFWGAP  TXT";
     fw_file_delete("\\", name);
     int h = fw_file_create("\\", name);

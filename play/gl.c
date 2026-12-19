@@ -18,6 +18,21 @@
 /* Count every block including priming, before gl_started resets chunk stats.
  * Compare a full uninterrupted track against the host Xing sample count. */
 static volatile u32 pcm_frames;
+#if GL_LOG_FILE == 2
+#include "probe.h"
+volatile u32 probe_mask;
+static void probe_pcm(u32 ptr, u32 frames)
+{
+    u32 h = AUDIO_H;
+    if (frames != PROBE_FRAMES || !ptr || (ptr & 1) || h >= NFILES ||
+        CINFO[3] != 16 || CINFO[4] != 44100 || CINFO[5] != 2) return;
+    u32 size = ((volatile struct file *)(FILES + h * FILE_SIZE))->size;
+    int slot = probe_slot(size, pcm_frames);
+    if (slot < 0) return;
+    probe_copy(PROBE_DATA + slot * PROBE_FRAMES, (const volatile u16 *)ptr);
+    probe_mask |= 1u << slot;
+}
+#endif
 #endif
 
 u32 gl_magic;
@@ -159,8 +174,12 @@ int gl_getpcm(u32 *ptr, u32 *len)
         t_req = gl_now_us();
     int r = ((glue_fn)GLUE_TAB[type])(0xA, (u32)ptr, (u32)len, 0);
 #if GL_LOG_FILE
-    if (r == 1)
+    if (r == 1) {
+#if GL_LOG_FILE == 2
+        if (!type) probe_pcm(*ptr, *len);
+#endif
         pcm_frames += *len;
+    }
 #endif
     if (r == 1)
         chunks++;
@@ -198,7 +217,7 @@ void gl_service_pre(void)
     /* diagnostics: write the log after an arm / commit / track start, so a later
        freeze (watchdog reset clears RAM) still leaves the events before it */
     extern volatile u32 gl_chain_state;
-    if (gl_log_file && gl_flush_req && gl_chain_state == 0 && !gl_stash_pending() && gl_log_dirty()) {
+    if (GL_LOG_FILE != 2 && gl_log_file && gl_flush_req && gl_chain_state == 0 && !gl_stash_pending() && gl_log_dirty()) {
         gl_flush_req = 0;
         gl_log_flush_n(400);
         svc_last = 0;
