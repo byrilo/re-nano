@@ -22,7 +22,7 @@ for s in play/*.c play/*.S src/libc.c; do
   arm-none-eabi-gcc "${CFLAGS[@]}" -c "$s" -o "$o"
   objs+=("$o")
 done
-arm-none-eabi-gcc -mthumb -mcpu=cortex-m3 -nostdlib -T play/link.ld \
+arm-none-eabi-gcc -mthumb -mcpu=cortex-m3 -nostdlib -Wl,--defsym=DAILY_MIX="${DAILY_MIX:-0}" -T play/link.ld \
   -Wl,-Map="$out/play.map" -o "$out/play.elf" "${objs[@]}" -lgcc -Wl,--no-warn-rwx-segments
 arm-none-eabi-objcopy -O binary -j .text "$out/play.elf" "$out/play.bin"
 arm-none-eabi-nm -g "$out/play.elf" > "$out/play.nm"
@@ -35,7 +35,7 @@ sys.path.insert(0, "tools")
 import rknano_fw
 out, fw = sys.argv[1:3]
 MOD, STAGE_MOD, STAGE = 35, 40, 0x03085148       # stage: mod40 exec address
-STAGE_END = 0x0308d148                           # end of mod40's first sort buffer
+STAGE_END = 0x0308b148                           # leave space for the menu
 syms = {n: int(v, 16) for v, t, n in (l.split() for l in open(f"{out}/play.nm")) if t in "TtDdBbA"}
 data = open(f"{out}/play.bin", "rb").read()
 start, bss, bss_end = syms["__play_start"], syms["__play_bss"], syms["__play_bss_end"]

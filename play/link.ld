@@ -13,7 +13,7 @@
  */
 MEMORY
 {
-    RAM (rwx) : ORIGIN = 0x03093400, LENGTH = 0x2000
+    RAM (rwx) : ORIGIN = 0x03093400, LENGTH = (DAILY_MIX ? 0x3000 : 0x2000)
 }
 
 ENTRY(gl_init)
@@ -43,4 +43,4 @@ SECTIONS
     /DISCARD/ : { *(.ARM.exidx*) *(.ARM.attributes) *(.comment) *(.note*) }
 }
 
-ASSERT(__play_bss_end <= 0x03095400, "playback module does not fit its RAM")
+ASSERT(__play_bss_end <= ORIGIN(RAM) + LENGTH(RAM), "playback module does not fit its RAM")
