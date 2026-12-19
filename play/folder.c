@@ -63,6 +63,10 @@ unsigned gl_folder_key(unsigned key)
     int id = gl_mix_item(CURSOR[6]);
     if (id < 0 || (unsigned)id >= songs || gl_mix_choose(CURSOR[6]) != id) return 0;
     /* Restore real library coordinates before stock opens the audio file. */
+    SETTINGS[0x6f] = 0;
+    SETTINGS[0x6d] = 0;
+    fw_msg_post(0x113);
+    fw_msg_post(0x114);
     CURSOR[0] = songs;
     CURSOR[6] = id;
     CURSOR[11] = CURSOR[12] = 0;

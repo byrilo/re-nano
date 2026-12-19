@@ -30,13 +30,6 @@ icons:
     ldr r1, =0x0300c4ae
     movs r0, #1
     strh r0, [r1]
-    movs r0, #0
-    strb r0, [r3, #0x6f]   @ sequential order
-    strb r0, [r3, #0x6d]   @ repeat all
-    movw r0, #0x113
-    fbl msg_post
-    movw r0, #0x114
-    fbl msg_post
     ldr r1, =0x0300c5be
     movs r0, #0
     strb r0, [r1]

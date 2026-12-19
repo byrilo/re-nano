@@ -57,8 +57,7 @@ int gl_mix_open(unsigned songs, unsigned title)
     if (!songs || songs > MAX_SONGS)
         return -1;
 
-    /* The browser has already switched to All Songs. Returning -1 here
-     * would strand the user in its sorted list when the SD index is busy. */
+    /* A busy index must not prevent the browser from listing songs. */
     int ready = mix_restore(songs);
     Mix *m = &s->list;
     if (title == 0x8b || songs != s->songs || !m->count ||
