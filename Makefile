@@ -24,6 +24,11 @@ PLAY    := out/gen/play_blob.patch out/gen/play_hooks.patch
 GAPLOG  ?= 0
 DAILY_MIX ?= 0
 export DAILY_MIX
+ifeq ($(DAILY_MIX),0)
+PATCHES := $(filter-out patches/daily_%.patch,$(PATCHES))
+ASM := $(filter-out patches/daily_%.S,$(ASM))
+GEN := $(ASM:patches/%.S=out/gen/%.patch)
+endif
 PLAYSRC += $(wildcard mix/*.h mix/*.c)
 CONFIG := out/gen/config-$(DAILY_MIX)-$(GAPLOG)
 
