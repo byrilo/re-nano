@@ -67,14 +67,22 @@ artist_count:
     beq 1f
     cmp r2, #0x8b
     bne 3f
-1:  movs r0, #0x5a
-    strh r0, [r1]
-    ldr r4, =0x0300ea58
+1:  ldr r4, =0x0300ea58
+    ldrh r3, [r4]
+    cbz r3, 3f                    @ wait for the browser to populate the cursor
+    push {r1, r2}                 @ title address and request survive module init
     ldr r0, =gl_magic
     ldr r0, [r0]
     ldr r1, =0x35334c47
     cmp r0, r1
-    bne 2f
+    beq 4f
+    @ The library can open before MusicInit. Load just the resident code
+    @ and BSS, exactly as mod33 does, without starting the decoder.
+    movs r0, #PLAY_MODULE
+    movs r1, #5
+    fbl load_module
+    fbl gl_init
+4:  pop {r1, r2}
     ldrh r0, [r4]
     mov r1, r2
     fbl gl_mix_open
@@ -83,6 +91,9 @@ artist_count:
     ldrh r1, [r4]
     cmp r0, r1
     bhs 2f
+    ldr r1, =0x0300e7f4
+    movs r2, #0x5a
+    strh r2, [r1]                 @ consume request only with a valid selection
     strh r0, [r4, #12]
     ldr r0, =0x40000040
     pop {r4, pc}
