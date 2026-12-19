@@ -58,11 +58,11 @@ static unsigned mix_read(void *dest, unsigned n, int h)
 static unsigned fw_file_write(const void *src, unsigned off, unsigned n, int h)
 {
     assert(!off && n == sizeof scratch);
-    if (fail) n = 512;
+    if (fail == 1) n = 512;
     ++writes;
     memcpy(&files[h], src, n);
     if (lengths[h] < n) lengths[h] = n;
-    return n;
+    return fail == 2 ? 0 : n;
 }
 static void fw_file_close(int h) { assert(h == 0 || h == 1); }
 #include "../play/storage.c"
@@ -114,6 +114,18 @@ int main(void)
         files[disk.last].counts[0] ^= 1;
         reboot();
         assert(counts[0] == 2);
+        fail = 2;
+        counts[0] = 5;
+        mix_changed();
+        mix_save();
+        assert(disk.dirty);
+        fail = 0;
+        TICKS += 1001;
+        mix_save();
+        counts[0] = 6;
+        mix_save();
+        reboot();
+        assert(counts[0] == 6);
         ++db;
         reboot();
         assert(!counts[0] && !counts[4095]);

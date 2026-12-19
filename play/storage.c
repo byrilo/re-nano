@@ -74,7 +74,8 @@ static int library_id(unsigned songs, u32 *out)
 
 static struct {
     u32 generation, library, songs, retry;
-    unsigned ready, dirty, last, have, retrying;
+    unsigned ready, dirty, last, have, retrying, pending;
+    u32 saved_check, pending_check;
 } disk;
 
 static int idle(void)
@@ -92,12 +93,14 @@ int mix_restore(unsigned songs)
     if (!idle() || !library_id(songs, &disk.library)) return 0;
     disk.have = disk.dirty = disk.generation = disk.last = 0;
     disk.songs = songs;
+    disk.pending = disk.retrying = 0;
     stats_clear_mix();
     for (unsigned i = 0; i < 2; ++i) {
         if (read_slot(i) != VALID) continue;
         if (disk.have && (int32_t)(TEMP->generation - disk.generation) <= 0) continue;
         disk.have = 1;
         disk.generation = TEMP->generation;
+        disk.saved_check = TEMP->check;
         disk.last = i;
         if (TEMP->songs == songs && TEMP->library == disk.library)
             gl_copy(MIX_COUNTS, TEMP->counts, sizeof TEMP->counts);
@@ -119,10 +122,21 @@ void mix_save(void)
     unsigned i = disk.have ? disk.last ^ 1 : 0;
     int status = read_slot(i);
     if (!disk.have && status == BLOCKED) status = read_slot(++i);
+    /* The write may have succeeded even if its verification read failed. */
+    if (status == VALID && disk.pending && TEMP->generation == disk.generation + 1 &&
+        TEMP->check == disk.pending_check) {
+        disk.saved_check = TEMP->check;
+        disk.last = i;
+        disk.have = 1;
+        disk.pending = 0;
+        disk.generation++;
+        disk.retrying = 0;
+        return;
+    }
     if (status == BLOCKED || (status == VALID && (!disk.have ||
         (int32_t)(TEMP->generation - disk.generation) > 0))) return;
     if (disk.have && (read_slot(disk.last) != VALID ||
-        TEMP->generation != disk.generation)) return;
+        TEMP->generation != disk.generation || TEMP->check != disk.saved_check)) return;
     for (unsigned j = 0; j < sizeof TEMP->reserved; ++j) TEMP->reserved[j] = 0;
     TEMP->magic = MIX_MAGIC;
     TEMP->version = 1;
@@ -131,11 +145,14 @@ void mix_save(void)
     TEMP->library = disk.library;
     gl_copy(TEMP->counts, MIX_COUNTS, sizeof TEMP->counts);
     u32 expected = TEMP->check = mix_check(TEMP);
+    disk.pending = 1;
+    disk.pending_check = expected;
     if (!write_slot(i, status != MISSING)) return;
     if (read_slot(i) != VALID || TEMP->check != expected) return;
     disk.generation++;
     disk.last = i;
     disk.have = 1;
-    disk.dirty = disk.retrying = 0;
+    disk.saved_check = expected;
+    disk.dirty = disk.retrying = disk.pending = 0;
 }
 #endif
