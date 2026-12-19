@@ -4,6 +4,10 @@
 #include "stats.h"
 #include "../mix/mix.c"
 
+#ifndef MIX_SUBTICK
+#define MIX_SUBTICK (*(volatile u32 *)0xe000e018)
+#endif
+
 struct session {
     u16 songs, active;
     Mix list;
@@ -22,7 +26,7 @@ int gl_mix_open(unsigned songs, unsigned title)
     Mix *m = &s->list;
     if (title == 0x8b || songs != s->songs || !m->count ||
         m->count > MIX_SIZE || m->pos >= m->count) {
-        u32 seed = TICKS ^ *(volatile u32 *)0xe000e018;
+        u32 seed = TICKS ^ MIX_SUBTICK;
         mix_build(m, (const uint16_t *)MIX_COUNTS, songs, seed);
         s->songs = songs;
     }
