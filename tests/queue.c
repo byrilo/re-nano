@@ -24,6 +24,7 @@ static void fw_advance(volatile u8 *fi, int direction)
     FI16(2) = 1 + (index + info[0]) % info[0];
 }
 
+int mix_restore(unsigned songs) { return songs != 0; }
 #include "../play/queue.c"
 
 int main(void)

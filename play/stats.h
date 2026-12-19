@@ -1,7 +1,11 @@
 #ifndef NANO_MIX_STATS_H
 #define NANO_MIX_STATS_H
 
-/* Statistics live in playback RAM. The refresh overlay invalidates this area. */
+int mix_restore(unsigned songs);
+void mix_changed(void);
+void mix_save(void);
+
+/* Hot counters live in playback RAM. Storage is handled in the service thread. */
 #define MIX_COUNTS ((volatile u8 *)GL_TEXT_END)
 #define MIX_STATE  (GL_TEXT_END + MAX_SONGS / 2)
 _Static_assert(MIX_STATE + 256 <= GL_CANARY, "Daily Mix overlaps playback guard");
@@ -47,7 +51,9 @@ static inline void stats_poll(void)
     if (!track || !track[0]) return;
     stats_ticks += delta;
     if (stats_ticks >= 3000 || stats_ticks * 20u >= track[0]) {
+        u8 before = MIX_COUNTS[(entry - 1) >> 1];
         stats_increment(MIX_COUNTS, entry - 1);
+        if (before != MIX_COUNTS[(entry - 1) >> 1]) mix_changed();
         stats_ticks = 65535;
     }
 }

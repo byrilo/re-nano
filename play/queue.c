@@ -23,6 +23,7 @@ int gl_mix_open(unsigned songs, unsigned title)
     if (!songs || songs > MAX_SONGS)
         return -1;
 
+    if (!mix_restore(songs)) return -1;
     Mix *m = &s->list;
     if (title == 0x8b || songs != s->songs || !m->count ||
         m->count > MIX_SIZE || m->pos >= m->count) {

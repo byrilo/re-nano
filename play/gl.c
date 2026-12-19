@@ -188,7 +188,12 @@ void gl_service_pre(void)
     svc_last = now;
     gl_chain_service();
 #if GL_DAILY_MIX
-    stats_poll();
+    if (FI16(0xf2) == 1 && FI16(2) && FI16(2) <= FI16(0) &&
+        FI16(0) == *(volatile u16 *)(SETTINGS + 0x30) && mix_restore(FI16(0)))
+        stats_poll();
+    else
+        stats_entry = 0;
+    mix_save();
 #endif
     /* diagnostics: write the log after an arm / commit / track start, so a later
        freeze (watchdog reset clears RAM) still leaves the events before it */

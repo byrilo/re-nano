@@ -12,6 +12,7 @@ static u32 TICKS, PLAY_STATE, DEC_STATE, duration;
 #define TRACK (&duration)
 static u16 entry_id, list_id;
 #define FI16(offset) ((offset) == 2 ? entry_id : list_id)
+void mix_changed(void) {}
 #include "../play/stats.h"
 
 static void seconds(unsigned n)
