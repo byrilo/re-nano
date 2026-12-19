@@ -63,4 +63,10 @@ void mix_build(Mix *m, const uint16_t *plays, uint16_t n, uint32_t seed)
     }
     m->count = n < MIX_SIZE ? n : MIX_SIZE;
     m->pos = 0;
+    for (unsigned i = m->count; i > 1; --i) {
+        unsigned j = pick(&seed, i);
+        uint16_t tmp = m->ids[i - 1];
+        m->ids[i - 1] = m->ids[j];
+        m->ids[j] = tmp;
+    }
 }
