@@ -66,7 +66,10 @@ for site in (0x0307d4ba, 0x0307d824, 0x0307d84e):
     assert site + 4 - 0x400000 + ((hi & 1023) << 12) + ((lo & 2047) << 1) == 0x0307c798
 assert read(23, 0x0307b24c, 2) == bytes.fromhex("039a")  # caller of the stock list refill
 assert read(31, 0x0307e000, 512).find("Shuffle Folder".encode("utf-16le")) >= 0
-for site, dest, link in [(0x0307db54, 0x0307e000, True), (0x0307db64, 0x0307e080, True),
+for site, dest, link in [(0x0307cc08, 0x0307e200, True), (0x0307cc2a, 0x0307e260, True),
+                         (0x0307ccbc, 0x0307e260, True), (0x0307cce8, 0x0307e260, True),
+                         (0x0307cd32, 0x0307e0a0, True), (0x0307ca34, 0x0307cb72, False),
+                         (0x0307db54, 0x0307e000, True), (0x0307db64, 0x0307e080, True),
                          (0x0307caf2, 0x0307e0a0, True), (0x0307ccda, 0x0307e0a0, True),
                          (0x0307d32a, 0x0307e0e0, False), (0x0307d778, 0x0307e110, False),
                          (0x0307dde0, 0x0307e150, True)]:

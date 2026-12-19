@@ -56,11 +56,8 @@ next:
 
     .org 0xa0
 draw:
-    ldr ip, =0x0307e1f0
-    ldr ip, [ip]
-    cmp ip, r5
-    it eq
-    adreq r1, title
+    fb 0x0307e2a0
+    .org 0xb0
     fb 0x03052bc0
     .align 2
 title:
@@ -155,3 +152,84 @@ original:
     .ltorg
     .org 0x1f0
     .word 0,0
+
+    .org 0x200
+    @ Render a virtual first row without mutating directory nodes.
+    @ r9 counts lines remaining, r5 is the first visible file.
+page:
+    movs r4, #0
+    ldr r1, =header
+    str r4, [r1]
+    cmp r9, #0
+    beq normal
+    cmp r0, #0                @ alternate listing mode
+    bne normal
+    cbz r5, normal
+    ldrh r2, [r7, #0x1ee]
+    cbnz r2, normal
+    ldrh r2, [r7, #0x1cc]
+    cmp r2, #7
+    bhi normal
+    add r3, r7, r2, lsl #1
+    ldrh r3, [r3, #0x1ce]
+    rsb r2, r2, r2, lsl #3
+    add r2, r7, r2, lsl #3
+    ldrh r2, [r2, #16]
+    cmp r2, r3
+    bne normal
+    ldrb r2, [r5, #0x4e]
+    cmp r2, #1
+    bne normal
+    str r5, [r1]
+    movs r9, #2
+normal:
+    fb 0x0307cd46
+    .ltorg
+
+    .org 0x260
+line:
+    push {r1}
+    mrs r1, APSR
+    ldr r0, =header
+    ldr r0, [r0]
+    cbz r0, ordinary
+    mov r5, r0
+    ldr r0, =0x0307e1f0
+    ldr r0, [r0]
+    cmp r0, r5
+    ite eq
+    moveq r0, #0
+    movne r0, #1
+    b done
+ordinary:
+    ldrh r0, [r7, #0x1ee]
+done:
+    msr APSR_nzcvq, r1
+    pop {r1}
+    bx lr
+    .ltorg
+
+    .org 0x2a0
+name:
+    ldr ip, =header
+    ldr ip, [ip]
+    cmp ip, #0
+    beq fallback
+    cmp r4, #0
+    it eq
+    adreq r1, short_title
+    fb 0x03052bc0
+fallback:
+    ldr ip, =0x0307e1f0
+    ldr ip, [ip]
+    cmp ip, r5
+    it eq
+    adreq r1, title
+    fb 0x03052bc0
+    .align 2
+short_title:
+    .short 83,104,117,102,102,108,101,0
+    .ltorg
+    .org 0x2f0
+header:
+    .word 0
