@@ -6,6 +6,7 @@ enum { MIX_HALF = 25, MIX_SIZE = 50 };
 typedef struct {
     uint16_t ids[MIX_SIZE];
     uint8_t count, pos;
+    uint8_t heart[MIX_SIZE]; /* selected by rank, travels with its song */
 } Mix;
 
 /* One dense ID per song in a single library snapshot. */
