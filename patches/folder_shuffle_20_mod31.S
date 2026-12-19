@@ -109,5 +109,49 @@ back:
     str r1, [r0]
     fb 0x0307c1ce
     .ltorg
+    .org 0x160
+    @ r0 = 1-based position, r1 = directory, r2 = audio filter, r3 = FS.
+    @ Use the stock media counter with the audio filter rather than the
+    @ visible count, which can include subdirectories and playlists.
+random_start:
+    ldr ip, =0x0307e1f4
+    ldr ip, [ip]
+    cmp ip, #1
+    fbne 0x0305e73c
+    push {r0-r4,lr}
+    mov r0, r1
+    mov r1, r2
+    mov r2, r3
+    ldr r3, =0x03077e74
+    ldrb r3, [r3]
+    cmp r3, #3
+    beq extended
+    fbl 0x0305df6e
+    b counted
+extended:
+    ldr r0, =0x03004e8c
+    ldrh r3, [r0, #0x1cc]
+    rsb r3, r3, r3, lsl #3
+    add r0, r0, r3, lsl #3
+    adds r0, #24
+    fbl 0x0305e0f6
+counted:
+    cmp r0, #2
+    blo original
+    lsrs r1, r0, #16
+    bne original
+    ldr r1, =0x0300c170
+    ldr r1, [r1]
+    ldr r2, =0xe000e018
+    ldr r2, [r2]
+    eors r1, r2
+    udiv r2, r1, r0
+    mls r1, r2, r0, r1
+    adds r1, #1
+    str r1, [sp]
+original:
+    pop {r0-r4,lr}
+    fb 0x0305e73c
+    .ltorg
     .org 0x1f0
     .word 0,0
