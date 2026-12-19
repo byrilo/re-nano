@@ -29,6 +29,11 @@ arm-none-eabi-nm -g "$out/play.elf" > "$out/play.nm"
 
 python3 tools/hooks.py patches play/hooks.txt "$fw" "$out/play.nm" > "$out/play_hooks.patch"
 
+if [[ ${DAILY_MIX:-0} == 1 ]]; then
+    echo "33 0308238a bl gl_mix_advance" > "$out/mix_hooks.txt"
+    python3 tools/hooks.py patches "$out/mix_hooks.txt" "$fw" "$out/play.nm" >> "$out/play_hooks.patch"
+fi
+
 python3 - "$out" "$fw" <<'PY'
 import sys
 sys.path.insert(0, "tools")

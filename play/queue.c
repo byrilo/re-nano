@@ -31,4 +31,47 @@ int gl_mix_open(unsigned songs, unsigned title)
     s->active = 1;
     return m->ids[m->pos];
 }
+
+/* Only re-route All Songs with repeat-all and the exact expected cursor.
+ * A mode change or a user choosing a different track cancels the route. */
+int gl_mix_active(void)
+{
+    struct session *s = SESSION;
+    Mix *m = &s->list;
+    if (!s->active || !TRACK || TRACK[7] != 0 || FI16(0xf2) != 1 ||
+        FI16(0xc) || FI16(0) != s->songs || m->count > MIX_SIZE ||
+        m->pos >= m->count || FI16(2) != m->ids[m->pos] + 1)
+        return 0;
+    return 1;
+}
+
+/* Mode 0 at 0x030825de calls the shared advance site at 0x0308238a.
+ * 0x0306057e increments the one-based cursor before loading the target.
+ * Set its predecessor, avoiding a linear walk through thousands of songs. */
+void gl_mix_advance(volatile u8 *fi, int direction)
+{
+    struct session *s = SESSION;
+    if (!direction) return;
+    if (fi != FI || !gl_mix_active() || (direction != 1 && direction != -1)) {
+        s->active = 0;
+        fw_advance(fi, direction);
+        return;
+    }
+    Mix *m = &s->list;
+    int pos = m->pos + direction;
+    if (pos < 0) pos = m->count - 1;
+    if (pos >= m->count) pos = 0;
+    u16 target = m->ids[pos];
+    if (target >= s->songs) {
+        s->active = 0;
+        fw_advance(fi, direction);
+        return;
+    }
+    FI16(2) = target ? target : s->songs;
+    fw_advance(fi, 1);
+    if (FI16(2) == target + 1)
+        m->pos = pos;
+    else
+        s->active = 0;
+}
 #endif

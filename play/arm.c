@@ -52,6 +52,10 @@ static int list_ok(u32 t)
 /* 0 = may arm now, else reason */
 static u32 arm_reason(volatile u32 *track)
 {
+#if GL_DAILY_MIX
+    extern int gl_mix_active(void);
+    if (gl_mix_active()) return 1;      /* adjacent library entry is not the next mix track */
+#endif
     if (!gl_enabled())
         return 1;
     if (CODEC_TYPE != 6 || FI32(0x44) != 0)

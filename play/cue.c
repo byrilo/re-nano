@@ -47,6 +47,10 @@ int gl_mode_prestep(volatile u32 *track)
 /* 0 = eligible, else the reason for the log */
 static u32 cue_reason(volatile u32 *track)
 {
+#if GL_DAILY_MIX
+    extern int gl_mix_active(void);
+    if (gl_mix_active()) return 1;      /* adjacent library entry is not the next mix track */
+#endif
     if (!gl_enabled())
         return 1;
     if (PLAY_STATE != 0 || DEC_STATE != 0)
