@@ -28,8 +28,35 @@ static int available = 1;
 int mix_restore(unsigned songs) { return available && songs != 0; }
 #include "../play/queue.c"
 
+/* A readable, empty history is the normal first launch. */
+static void first_launch(void)
+{
+    assert(available);
+    for (unsigned seed = 0; seed < 1000; ++seed) {
+        memset(&session, 0, sizeof session);
+        ticks = seed;
+        FI16(0) = 1000;
+        FI16(0xf2) = 1;
+        FI16(2) = gl_mix_open(1000, 0x87) + 1;
+        assert(session.list.count == 50);
+        unsigned char seen[1001] = {0};
+        unsigned first = FI16(2), rises = 0;
+        for (unsigned j = 0; j < 50; ++j) {
+            unsigned id = FI16(2);
+            assert(gl_mix_active() && id && id <= 1000 && !seen[id]);
+            seen[id] = 1;
+            gl_mix_advance(FI, 1);
+            if (j < 49 && FI16(2) > id) ++rises;
+        }
+        assert(rises && rises < 49 && FI16(2) == first);
+    }
+    memset(&session, 0, sizeof session);
+    ticks = 0;
+}
+
 int main(void)
 {
+    first_launch();
     assert(gl_mix_open(0, 0x87) < 0);
     assert(gl_mix_open(MAX_SONGS + 1, 0x87) < 0);
     info[0] = MAX_SONGS;
