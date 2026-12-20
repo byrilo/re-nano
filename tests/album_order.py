@@ -88,6 +88,10 @@ def refresh(rows,mode):
         cpu.mem_write(0x30ff000+0x5b8+13,struct.pack('<BI',fraction,time))
         cpu.reg_write(UC_ARM_REG_R10,i)
         assert call('cfw_hook_file',db+i*2048,src,1)
+    # Enter the following directory to finalize the previous run.
+    cpu.mem_write(src+1280,struct.pack('<II',101,0))
+    cpu.reg_write(UC_ARM_REG_R10,count)
+    assert call('cfw_hook_file',db+count*2048,src,1)
     packed=bytes(cpu.mem_read(0x309b400,8*count))
     keys=[packed[8*i:8*i+8]+struct.pack('<H',i) for i in range(count)]
     return sorted(range(count),key=cmp_to_key(compare))
@@ -141,6 +145,19 @@ for numbered in (True,False):
     assert refresh(sample,0)==expected
     assert folder()==expected
     verify_selection(expected)
+def names(titles):
+    return [(1,0,t,base+i,0) for i,t in enumerate(titles)]
+
+for titles,order in [
+    (['03. C','01. A','02. B'],[1,2,0]),
+    (['02 - B','01 - A','21 Guns','03 - C','1979 - X'],[1,0,3,2,4]),
+    (['1979 - X','21 Guns','01. A'],[0,1,2]),
+    (['02. A','01. B','02. C'],[0,1,2]),
+]:
+    assert refresh(names(titles),0)==order,titles
+    assert folder()==order
+    assert refresh(names(titles),3)==list(range(len(order)))
+assert refresh([(1,2,'01. A',base,0),(1,1,'02. B',base,0)],0)==[1,0]
 mixed=[(1,0,'A',base,90),(1,0,'Z',base,5),(1,0,'X',base,5),
        (2,1,'B',base+3,0),(1,0,'C',0,0),(1,1,'D',base+8,0)]
 expected=[5,3,1,2,0,4]
