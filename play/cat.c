@@ -6,7 +6,7 @@
 static struct {
     u32 tick, steps, seed;
     int x, jump, duck, mode, bird;
-    unsigned score;
+    unsigned score, unlocked;
 } game;
 
 enum { RUN, PAUSE, LOST };
@@ -16,15 +16,30 @@ void gl_cat_start(void)
 {
     game.tick = game.seed = TICKS;
     game.steps = game.score = 0;
+    game.unlocked = SETTINGS[0x241] >> 6;
     game.x = 127;
     game.jump = game.duck = game.bird = 0;
     game.mode = RUN;
     ACTIVE = 1;
 }
 
+static unsigned earned(void)
+{
+    return game.score >= 100 ? 3 : game.score >= 50 ? 2 : game.score >= 25;
+}
+
+static int reward_pending(void)
+{
+    return earned() > game.unlocked;
+}
+
 u32 gl_cat_key(u32 k)
 {
     if (k == 0x20000040 || k == 0x40001000) {
+        if (game.mode != LOST && reward_pending()) {
+            game.mode = LOST;
+            return 0;
+        }
         ACTIVE = 0;
         fw_msg_post(50);
         fw_msg_post(51);
@@ -53,7 +68,11 @@ static void advance(void)
     if (game.x < 29 && game.x+7 > 19 &&
         (game.bird ? !game.duck : lift[game.jump] < 7))
         game.mode = LOST;
-    if (game.x <= 12 && old > 12) game.score++;
+    if (game.x <= 12 && old > 12) {
+        game.score++;
+        if (earned() > (SETTINGS[0x241] >> 6))
+            SETTINGS[0x241] = (SETTINGS[0x241] & 63) | (earned() << 6);
+    }
     if (game.x < -10) {
         game.seed = game.seed*1664525u+1013904223u;
         game.bird = game.seed >> 31;
@@ -61,6 +80,21 @@ static void advance(void)
     }
     if (game.jump && ++game.jump == (int)sizeof lift) game.jump = 0;
     if (game.duck) game.duck--;
+}
+
+/* 3x5 uppercase glyphs, least significant bit at the top left. */
+static void caption(int x, int y, const char *s)
+{
+    static const u16 font[] = {
+        0x5bea,0x3aeb,0x624e,0x3b6b,0x72cf,0x12cf,0x6b4e,0x5bed,
+        0x7497,0x2b24,0x5aed,0x7249,0x5bfd,0x5ffd,0x7b6f,0x12ef,
+        0x7f6f,0x5aeb,0x79cf,0x2497,0x7b6d,0x2b6d,0x5fed,0x5aad,
+        0x2495,0x72a7
+    };
+    for (; *s; s++,x+=4)
+        if (*s != ' ')
+            for (int i=0; i<15; i++)
+                if (font[*s-'A'] & (1<<i)) dot(x+i%3,y+i/3);
 }
 
 static void draw_game(void)
@@ -73,6 +107,15 @@ static void draw_game(void)
     static const u16 digits[] = {0x7b6f,0x749a,0x73e7,0x79e7,0x49ed,
                                  0x79cf,0x7bcf,0x4927,0x7bef,0x79ef};
     clear_screen();
+    if (game.mode == LOST && reward_pending()) {
+        static const char *const names[] = {"TUNNEL", "CITY", "ORBIT"};
+        caption(24,2,"VISUALIZER UNLOCKED");
+        for (unsigned i=game.unlocked; i<earned(); i++)
+            caption(7+40*i,13,names[i]);
+        caption(24,24,"OK RETRY   HOLD EXIT");
+        flush();
+        return;
+    }
     sprite(4,1,moon,7);
     for (int i = 0; i < 10; i++) dot((i*37-game.steps/6)&127,1+i*7%12);
     for (int x = 0; x < 128; x++) {
