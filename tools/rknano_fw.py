@@ -181,6 +181,27 @@ class Image:
         self.modules[idx] = dict(zip(ENTRY_FIELDS, words), index=idx)
         return off
 
+    def patch_poweron(self, frame, bits):
+        """Replace only the V3.0.0 power-on bitmaps, keeping stock timing."""
+        if not 0 <= frame < 36 or len(bits) != 512:
+            raise ValueError("invalid 128x32 boot frame")
+        images = next(s for s in self.sections if s["name"] == "images")
+        base = images["offset"]
+        if self.d[base:base+16] != b"ROCK26IMAGERES  ":
+            raise ValueError("unknown image section")
+        # A set OLED pixel is black in the source bitmap.
+        pixels = b"".join(b"\0\0" if byte & (128 >> i) else b"\xff\xff"
+                          for byte in bits for i in range(8))
+        for index in ([204 + frame, 0] if frame == 35 else [204 + frame]):
+            w, h, flags, size, offset = struct.unpack_from("<HHIII", self.d, base+32+16*index)
+            expected = 0x9cd44 + frame*8192 if index else 0x1320
+            name = ("A_POWERON%02d_" % frame if index else "A_POWERON0_").encode()
+            entry = base + 0xe4d44 + index*108
+            if ((w,h,flags,size,offset) != (128,32,0,len(pixels),expected)
+                    or offset+size > images["length"] or not self.d.startswith(name, entry)):
+                raise ValueError("unexpected power-on resource layout")
+            self.d[base+offset:base+offset+size] = pixels
+
     def lang_slots(self):
         """Slots per language block (from the distance between the first two blocks)."""
         sec = next(s for s in self.sections if s["name"] == "lang")
@@ -276,6 +297,10 @@ def parse_patches(args):
                 lines = [l.split("#")[0].strip() for l in f]
             yield from parse_patches([l for l in lines if l])
             continue
+        if a.startswith("poweron:"):
+            _, frame, data = a.split(":", 2)
+            yield "poweron", int(frame), bytes.fromhex(data)
+            continue
         if a.startswith("lang:"):
             _, sid, lang, val = a.split(":", 3)
             langs = range(len(LANGS)) if lang == "*" else [
@@ -338,6 +363,9 @@ def main(argv):
             im.set_date(args[1])
             args = args[2:]
         for mod, addr, data in parse_patches(args):
+            if mod == "poweron":
+                im.patch_poweron(addr, data)
+                continue
             if mod == "lang":
                 off = im.patch_lang(*addr, data)
                 print("lang %s string 0x%x (file 0x%x): %r" % (
