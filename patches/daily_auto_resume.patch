@@ -9,11 +9,11 @@ lang:84:ru:u"Автозапуск"
 1:0307aa3e:aff30080
 1:0307b19a:ff28
 langhdr:88:02:f00008008c0084008900ffff04008c008d008e008f00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-langhdr:89:02:f000090090008800ffffffff0300900091009200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+langhdr:89:02:f000090090008800ffffffff04009000910092009300ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 lang:88:*:u"Visualizer"
 lang:88:ru:u"Визуализатор"
-lang:89:*:u"Album Order"
-lang:89:ru:u"Порядок альбома"
+lang:89:*:u"Track Order"
+lang:89:ru:u"Порядок треков"
 lang:8c:*:u"Cat"
 lang:8c:ru:u"Кот"
 lang:8d:*:u"Tunnel (25)"
@@ -22,9 +22,11 @@ lang:8e:*:u"City (50)"
 lang:8e:ru:u"Город (50)"
 lang:8f:*:u"Orbit (100)"
 lang:8f:ru:u"Орбита (100)"
-lang:90:*:u"Disc / Track"
-lang:90:ru:u"Диск / Трек"
+lang:90:*:u"Track No. / Date"
+lang:90:ru:u"Номер / Дата"
 lang:91:*:u"File Name"
 lang:91:ru:u"Имя файла"
 lang:92:*:u"Card Order"
 lang:92:ru:u"Как на карте"
+lang:93:*:u"Date Added"
+lang:93:ru:u"Дата добавления"

@@ -61,7 +61,7 @@ for flags in range(256):
             assert cpu.mem_read(switch, 1)[0] == (flags & ~mask if choice else flags | mask)
             assert cpu.reg_read(UC_ARM_REG_R0) == (0 if mask else 0xf8+choice)
 
-    for node, shift, maximum in [(0x88,4,flags>>6),(0x89,2,2)]:
+    for node, shift, maximum in [(0x88,4,flags>>6),(0x89,2,3)]:
         cpu.reg_write(UC_ARM_REG_R5,node)
         cpu.mem_write(header,struct.pack('<H',node))
         cpu.mem_write(switch,bytes([flags]))
