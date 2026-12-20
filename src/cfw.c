@@ -47,7 +47,7 @@
 #define WIN_SIZE   0x1000
 #define LOG_FOLDERS 4
 #define LOG_ALBUMS 4
-#define LOG_SIZE 1280
+#define LOG_SIZE 1152
 
 struct folder { u32 cluster, date; };
 
@@ -286,6 +286,19 @@ static void compact_put(u32 recno, const u8 *rec, u32 date)
     for (int f = 0; f < NFIELDS; f++) {
         __builtin_memcpy(WALK->keys[f] + (recno & 63) * 8, rec + field_off[f], 8);
         WALK->hashes[f][recno & 127] = key_hash((const u16 *)(rec + field_off[f]));
+    }
+    /* The stock record starts its album key with two zero-padded
+     * four-digit UTF-16 fields (disc, track). Pack both into the cached
+     * prefix. Offset values so the stock ASCII uppercasing leaves them alone. */
+    u16 *key = (u16 *)(WALK->keys[0] + (recno & 63) * 8);
+    const u16 *digits = (const u16 *)(rec + 0x14);
+    for (unsigned j = 0; j < 2; j++) {
+        unsigned n = 0;
+        for (unsigned k = 0; k < 4; k++) {
+            unsigned c = *digits++ - '0';
+            if (c < 10) n = 10*n + c;
+        }
+        key[j] = 0x100 + (n ? n : (j ? 10000 : 1));
     }
     WALK->dates[recno & 127] = date;
 }
@@ -566,6 +579,22 @@ static u32 natcmp(const u16 *a, const u16 *b, u32 n)
 u32 cfw_cmp(const u16 *a, const u16 *b)
 {
     st.cmp_calls++;
+    if (!SORT_AREA && SORT_FIELD == 0x14) {
+        unsigned mode = (*(volatile u8 *)0x0300c3d1 >> 2) & 3;
+        if (mode == 1) {
+            u32 addr = DB_BASE * 512 + 0x300;
+            load_cmp(addr + a[4] * 0x800, 0);
+            load_cmp(addr + b[4] * 0x800, 1);
+            u32 order = natcmp(cmp_buf[0], cmp_buf[1], 128);
+            if (order != 1) return order;
+        } else if (mode != 2 && compact_ok()) {
+            if (a[0] != b[0]) return a[0] > b[0] ? 2 : 0;
+            if (a[1] != b[1]) return a[1] > b[1] ? 2 : 0;
+        }
+        /* Scan order is stable for missing and duplicate numbers, and
+         * keeps CUE tracks sharing one filename in their original order. */
+        return a[4] == b[4] ? 1 : a[4] > b[4] ? 2 : 0;
+    }
     u32 r = natcmp(a, b, 4);
     if (r != 1 || a[3] == 0)
         return r;
