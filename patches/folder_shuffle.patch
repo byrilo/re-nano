@@ -1,3 +1,5 @@
 # Redirect the second browser printf to the empty string at c794.
 # ADR r0, 0x307c794 = (0x307c794 - 0x307c5c4) / 4 = 0x74.
 31:0307c5c0:74a0
+# The first indexed directory is a real folder, not Play All.
+31:0307d3a0:00bf
