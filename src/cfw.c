@@ -45,7 +45,7 @@
 #define FOLDER_MAX 3584
 #define WIN_BUF    ((u8 *)(FOLDER_TAB + FOLDER_MAX)) /* 0x0309a400, file read window */
 #define WIN_SIZE   0x1000
-#define LOG_FOLDERS 4
+#define LOG_FOLDERS 1
 #define LOG_ALBUMS 4
 #define LOG_SIZE 1152
 
@@ -278,6 +278,7 @@ static unsigned track_order(void)
     return (*(volatile u8 *)0x0300c3d1 >> 2) & 3;
 }
 
+static u32 numbered;
 static void compact_put(u32 recno, const u8 *rec, u32 date, const u8 *sp)
 {
     int ks = recno >> 6, hs = recno >> 7;
@@ -310,6 +311,7 @@ static void compact_put(u32 recno, const u8 *rec, u32 date, const u8 *sp)
         }
         key[j] = 0x100 + (n ? n : (j ? 10000 : 1));
     }
+    numbered += key[1] != 0x100 + 10000;
     key[2] = key[3] = 0;
     if (track_order() == BY_DATE || (track_order() == BY_TRACK && key[1] == 0x100 + 10000)) {
         u32 created, modified;
@@ -711,6 +713,11 @@ static void build_recent(void)
         log_date(0xffffffffu - (u32)(KEYS[j] >> 16));
         log_printf(" ");
         log_utf16(name, 32);
+        if (recno < st.songs && compact_ok()) {
+            u16 key[4] __attribute__((aligned(4)));
+            fw_read(DEV_DB, (b + SEC_KEYS) * 512 + recno * 8, 8, key);
+            log_printf(" #%u %x/%x/%x/%x", recno, key[0], key[1], key[2], key[3]);
+        }
         log_printf("\r\n");
     }
 }
@@ -760,6 +767,7 @@ void cfw_scan(volatile u16 *lib, u32 base)
     mod39_walk();
     fread_hook(0);
     compact_flush();
+    log_printf("order %u numbered %u/%u\r\n", track_order(), numbered, st.songs);
     st.t_walk = fw_ticks();
     mod39_record();
     st.t_record = fw_ticks();
