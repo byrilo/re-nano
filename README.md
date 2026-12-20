@@ -11,9 +11,9 @@ Custom firmware for the **FiiO SNOWSKY ECHO NANO**, based on FiiO 3.0.0. Pick up
 
 ### Development build after 1.1.0
 
-The 36-frame startup animation is on the left and the static shutdown screen on the right. This build uses `20270117` for Custom and `20270118` for Recovery.
+The 36-frame startup animation is on the left and the static shutdown screen on the right. This build uses `20270119` for Custom and `20270120` for Recovery.
 
-Choose **Music Settings → Track Order**, then refresh the library. Albums and indexed folders use disc and track numbers by default. Unnumbered songs follow in order of file creation time on the card, oldest first. Equal timestamps keep scan order. Other options are File Name, Card Order and Date Added. Copying files may change their creation times.
+Choose **Music Settings → Track Order**, then refresh the library. File Browser uses the index on FAT32 after a library refresh. Albums and indexed folders use disc and track numbers by default. Unnumbered songs follow in order of file creation time on the card, oldest first. Equal timestamps keep scan order. Other options are File Name, Card Order and Date Added. Copying files may change their creation times.
 
 Score 25 points in one Nano Cat run to unlock Tunnel, 50 for City or 100 for Orbit. New unlocks appear after the game. Choose a scene under **Music Settings → Visualizer**. Cat is available from the start. Resetting all settings clears unlocks.
 

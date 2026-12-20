@@ -21,8 +21,8 @@ def main():
         sys.exit("Place the official FiiO V3.0.0 NANOV300.IMG next to apply.py")
     verify(stock, "5970e2653fc098c6e85601f1a5701140fe9c23c2e58a2d022af749c86e342780")
     builds = [
-        ("Custom", "20270117", "8c1848e6300d16cf7c486114f9b2a12ec78f2338853b3a0a94185dc0746d0efb"),
-        ("Recovery", "20270118", "d99419bf0cd75c2115d7aeeb8f3702a276066a326e293c93b1eda026b8e97998"),
+        ("Custom", "20270119", "a68caec169253f5eea1cf862002220c2e7d1529c2f812f95c571ee5329a3717a"),
+        ("Recovery", "20270120", "c99d5d2c9a91c9f7d17c32ae13a0616b84d55d865084d6da78f1f68db422079d"),
     ]
     with TemporaryDirectory(dir=".") as tmp:
         stage = Path(tmp) / "menu.patch"
