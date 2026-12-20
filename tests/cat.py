@@ -23,7 +23,7 @@ def word(addr, value):
 
 def call(pc, arg=0):
     cpu.reg_write(UC_ARM_REG_R0, arg)
-    cpu.emu_start(pc | 1, pc+4, count=50000)
+    cpu.emu_start(pc | 1, pc+4, count=150000)
     assert cpu.reg_read(UC_ARM_REG_PC) == pc+4
     assert cpu.reg_read(UC_ARM_REG_SP) == 0x30ff000
     return cpu.reg_read(UC_ARM_REG_R0)
@@ -85,6 +85,36 @@ frames.clear()
 key(0x20000040)
 assert not cpu.mem_read(0x307bbf0,1)[0]
 assert call(0x307b428,20)==0
+
+# Play through the thresholds using actual button events. Locate the
+# freshly initialized game by its tick and seed, independent of link order.
+flags = 0x300c3d1
+cpu.mem_write(flags,bytes([7]))
+word(0x300c170,3000)
+call(0x307b298)
+state = 0x3093400 + bytes(cpu.mem_read(0x3093400,0x6c00)).index(struct.pack('<IIII',3000,0,3000,127))
+for i in range(1,5100):
+    x,jump,duck,mode,bird,score = struct.unpack('<iIIIII',cpu.mem_read(state+12,24))
+    assert mode == 0, (i,x,jump,duck,bird,score)
+    tier = sum(score >= n for n in (25,50,100))
+    assert cpu.mem_read(flags,1)[0] == 7 | tier<<6
+    if score == 100:
+        break
+    speed = 2+(score>=5)+(score>=15)
+    if 29+4*speed <= x < 29+5*speed:
+        key(0x40000008 if bird else 0x40000004)
+    word(0x300c170,3000+4*i)
+    assert call(0x307b428,20)==1
+else:
+    raise AssertionError("100 points not reached")
+for j in range(55):
+    word(0x300c170,3004+4*(i+j))
+    call(0x307b428,20)
+assert cpu.mem_read(state+24,1)[0]==2
+grab()
+save('unlocked.gif',1000)
+key(0x20000040)
+cpu.mem_write(flags,bytes([0]))
 overlay(27)
 for i in range(100):
     word(0x300c170,2000+i*5)
@@ -92,4 +122,12 @@ for i in range(100):
     call(0x307cf3a)
     assert any(grab()[48*5:80*5])
 save('nano-scene.gif',50)
+for tier,name in enumerate(('tunnel','city','orbit'),1):
+    cpu.mem_write(flags,bytes([tier*80]))
+    for i in range(64):
+        word(0x300c170,30000+tier*500+i*5)
+        cpu.mem_write(0x300b7c4,struct.pack('<12h',*[((i+j*3)%15)**3*9 for j in range(12)]))
+        call(0x307cf3a)
+        assert any(grab())
+    save(name+'.gif',50)
 print('Nano Cat menu, controls and scene passed')
