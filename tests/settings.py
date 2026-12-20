@@ -1,0 +1,66 @@
+"""Run with python tests/settings.py out/NANOV300.IMG (requires Unicorn 2)."""
+import struct
+import sys
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB
+from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R4,
+                               UC_ARM_REG_R5, UC_ARM_REG_R6, UC_ARM_REG_R7,
+                               UC_ARM_REG_R8, UC_ARM_REG_PC)
+sys.path.insert(0, 'tools')
+import rknano_fw as fw
+
+im = fw.load(sys.argv[1])
+for lang, name in enumerate(fw.LANGS):
+    menu = im.lang_text(lang, 0xf0) - 58
+    node = im.lang_text(lang, 0x84) - 58
+    assert struct.unpack_from('<H', im.d, menu + 14)[0] == 8
+    assert struct.unpack_from('<HH', im.d, menu + 28) == (0x86, 0x84)
+    assert struct.unpack_from('<HHH', im.d, node + 14) == (2, 0xf8, 0xf9)
+    title = im.d[node+58:node+258].decode('utf-16le').split(chr(0))[0]
+    assert title == ('Автозапуск' if name == 'ru' else 'Auto Resume'), (name, title)
+
+cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
+cpu.mem_map(0x03000000, 0x100000)
+switch = 0x0300c3d1
+entry, state, header = 0x300e920, 0x300e8fc, 0x300f000
+
+def overlay(index):
+    m = im.modules[index]
+    start = im.l2f(m['code_load'])
+    cpu.mem_write(m['code_exec'], bytes(im.d[start:start+m['code_len']]))
+    cpu.ctl_flush_tb()
+
+def run(start, end):
+    cpu.emu_start(start | 1, end, count=60)
+    assert cpu.reg_read(UC_ARM_REG_PC) == end, (hex(cpu.reg_read(UC_ARM_REG_PC)), flags, node, cpu.mem_read(start,4).hex())
+
+overlay(32)
+cpu.reg_write(UC_ARM_REG_R4, entry)
+cpu.reg_write(UC_ARM_REG_R6, state)
+cpu.reg_write(UC_ARM_REG_R8, entry)
+cpu.mem_write(entry+20, struct.pack('<I', header))
+for flags in range(4):
+    for node, mask in [(0x84, 2), (0x86, 1), (0xf7, 0)]:
+        cpu.reg_write(UC_ARM_REG_R5, node)
+        cpu.mem_write(header, struct.pack('<H', node))
+        cpu.mem_write(switch, bytes([flags]))
+        cpu.mem_write(entry+12, bytes([7, 0]))
+        run(0x307b490, 0x307b494)
+        assert cpu.mem_read(entry+16, 2) == bytes([int(not flags & mask) if mask else 7, 0])
+        for choice in (0, 1):
+            cpu.mem_write(switch, bytes([flags]))
+            cpu.reg_write(UC_ARM_REG_R0, 0xf8+choice)
+            cpu.reg_write(UC_ARM_REG_R1, choice)
+            run(0x307b53c, 0x307d090)
+            assert cpu.mem_read(switch, 1)[0] == (flags & ~mask if choice else flags | mask)
+            assert cpu.reg_read(UC_ARM_REG_R0) == (0 if mask else 0xf8+choice)
+
+overlay(1)
+assert cpu.mem_read(0x307aa3e, 4) == bytes.fromhex('aff30080')
+cpu.reg_write(UC_ARM_REG_R4, entry)
+cpu.reg_write(UC_ARM_REG_R6, 0)
+cpu.reg_write(UC_ARM_REG_R7, switch-0x241)
+for saved in range(256):
+    cpu.mem_write(entry+0x241, bytes([saved]))
+    run(0x307b192, 0x307b1a2)
+    assert cpu.mem_read(switch, 1)[0] == (saved if saved <= 3 else 0)
+print("Music menu, both switches, stock Folder Jumping, update and boot checks passed")
