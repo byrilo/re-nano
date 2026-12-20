@@ -86,10 +86,10 @@ key(0x20000040)
 assert not cpu.mem_read(0x307bbf0,1)[0]
 assert call(0x307b428,20)==0
 overlay(27)
-for i in range(60):
-    word(0x300c170,2000+i*6)
+for i in range(100):
+    word(0x300c170,2000+i*5)
     cpu.mem_write(0x300b7c4,struct.pack('<12h',*[((i+j*3)%15)**3*9 for j in range(12)]))
     call(0x307cf3a)
     assert any(grab()[48*5:80*5])
-save('nano-scene.gif',60)
+save('nano-scene.gif',50)
 print('Nano Cat menu, controls and scene passed')
