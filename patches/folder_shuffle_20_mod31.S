@@ -116,6 +116,26 @@ random_start:
     cmp ip, #1
     fbne 0x0305e73c
     push {r0-r4,lr}
+    @ Browser 0307bc8a caches the filtered count at depth*56+14.
+    @ Reuse only for the same directory and filter as the playback request.
+    ldr r4, =0x03004e8c
+    ldrh r0, [r4, #0x1cc]
+    cmp r0, #7
+    bhi recount
+    ldr ip, [r4, #0x1f4]
+    cmp ip, #0
+    beq recount
+    ldr ip, [ip, #4]
+    cmp ip, r2
+    bne recount
+    rsb r0, r0, r0, lsl #3
+    add r0, r4, r0, lsl #3
+    ldr r4, [r0, #20]
+    cmp r4, r1
+    bne recount
+    ldrh r0, [r0, #14]
+    cbnz r0, counted
+recount:
     mov r0, r1
     mov r1, r2
     mov r2, r3
