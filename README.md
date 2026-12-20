@@ -11,7 +11,7 @@ Custom firmware for the **FiiO SNOWSKY ECHO NANO**, based on FiiO 3.0.0. Pick up
 
 ### Development build after 1.1.0
 
-Startup is on the left and shutdown on the right. This build uses `20270113` for Custom and `20270114` for Recovery.
+The 36-frame startup animation is on the left and the static shutdown screen on the right. This build uses `20270115` for Custom and `20270116` for Recovery.
 
 Choose **Music Settings → Album Order**, then refresh the library. Albums use disc and track numbers by default. Within each disc, unnumbered songs follow numbered tracks in card scan order. You can also choose File Name or Card Order. Folder Navigation keeps its directory order.
 
