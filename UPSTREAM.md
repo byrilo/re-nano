@@ -86,7 +86,7 @@ unzip it. You get a folder called `re-nano-main`. (If you use git:
 
 ### 2. Download the official firmware
 
-Download the official **Echo Nano V3.0.0** firmware from FiiO's website. If it
+Download the official [Echo Nano V3.0.0](https://fiio.com/newsinfo/1154991.html) firmware. If it
 comes as a ZIP file, unzip it. Copy the file `NANOV300.IMG` into the
 `re-nano-main` folder, next to the file called `Makefile`.
 
