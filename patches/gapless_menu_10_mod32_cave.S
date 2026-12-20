@@ -25,7 +25,8 @@ cave_get:
     cmp     r5, #GL_NODE
     bne     displaced
 get_flag:
-    ldr     r0, =GL_SWITCH
+    movw    r0, #:lower16:GL_SWITCH
+    movt    r0, #:upper16:GL_SWITCH
     ldrb    r0, [r0]
     cmp     r5, #AUTO_NODE
     it      eq
@@ -49,7 +50,8 @@ cave_set:
     cmp     r2, #GL_NODE
     bne     stock
 set_flag:
-    ldr     r3, =GL_SWITCH
+    movw    r3, #:lower16:GL_SWITCH
+    movt    r3, #:upper16:GL_SWITCH
     ldrb    r0, [r3]
     cmp     r2, #AUTO_NODE
     ite     eq
@@ -63,7 +65,6 @@ set_flag:
     movs    r0, #0
 stock:
     fb      leaf_handler
-    .ltorg
     .org    0x6a
 #else
 cave_get:
