@@ -27,9 +27,19 @@ The startup animation on the left is in `main`. The shutdown animation on the ri
 | Settings | Updates reset playback settings. | Play mode and Folder Jumping Song survive firmware updates. |
 | Power saving | Higher CPU clock speeds during playback. | The CPU runs at a lower clock speed during playback and can sleep between events even with the screen on. |
 
-## Controls
+## Nano Cat and the music visualizer
 
-**Nano Cat (development builds).** Select the cat in the main menu. Press Next to jump over chimneys and Previous to duck under birds. Press OK to pause, resume or retry. Hold OK to exit. The music visualizer has a separate cat animation.
+Both features are in `main`. Version 1.0.0 does not include them. Click either emulator screenshot to see the animation.
+
+| Nano Cat | Music visualizer |
+| :---: | :---: |
+| [![Cat jumping over a chimney](docs/media/nano-cat.png)](docs/media/nano-cat.gif) | [![Cat in headphones between two level meters](docs/media/nano-scene.png)](docs/media/nano-scene.gif) |
+
+**Nano Cat.** Select the cat in the main menu. Press Next to jump over chimneys and Previous to duck under birds. Press OK to pause, resume or retry. Hold OK to exit.
+
+**Music visualizer.** From Now Playing, double-press Next to show the progress bar. Double-press Next again to see the cat. The bars on each side respond to the music.
+
+## Controls
 
 **Auto Resume (development builds).** Under **Settings → Music Settings → Auto Resume**, choose **Disabled** to start at the main menu. The default is **Enabled**. The setting survives updates to builds that support it. Version 1.0.0 does not have this switch.
 
