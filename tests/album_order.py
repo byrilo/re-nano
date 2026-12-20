@@ -27,12 +27,21 @@ cpu.mem_write(symbols['now_us'],bytes.fromhex('00207047'))
 cpu.mem_write(0x0300e708,struct.pack('<I',20))
 db, src, left, right = 0x30a0000,0x3040000,0x3041000,0x3041100
 
+tree=False
 def read(cpu,pc,size,user):
     addr = cpu.reg_read(UC_ARM_REG_R1)
     n = cpu.reg_read(UC_ARM_REG_R2)
-    if addr >= 0xa600000:
+    if tree and addr >= 0xa600000:
+        data=bytes(2)
+    elif tree and addr >= 0x8400000:
+        data=struct.pack('<I',1+(addr-0x8400000)//4)
+    elif tree and addr >= 0x8000000:
+        data=struct.pack('<IIII',0xffffffff,(addr-0x8000000)//16,0,0)
+    elif addr >= 0xa600000:
         data = cpu.mem_read(0x302ac24+addr-0xa600000,n)
-    elif addr >= 0x52a00*512:
+    elif 0x52a00*512 < addr < 0xa600000:
+        data=bytes(n)
+    elif addr == 0x52a00*512:
         assert addr in (0x52a00*512,0x52a80*512,0x52b00*512)
         data = packed.ljust(n,bytes(1)) if addr==0x52a00*512 else bytes(n)
     elif addr >= 0x8000000:
@@ -138,4 +147,56 @@ expected=[5,3,1,2,0,4]
 assert refresh(mixed,0)==expected
 assert folder()==expected
 verify_selection(expected)
-print('Album, folder, indexed names and file selection passed')
+
+output={}
+def write(cpu,pc,size,user):
+    sector=cpu.reg_read(UC_ARM_REG_R1)
+    output[sector]=bytes(cpu.mem_read(cpu.reg_read(UC_ARM_REG_R3),32))
+    cpu.reg_write(UC_ARM_REG_R0,0)
+    cpu.reg_write(UC_ARM_REG_PC,cpu.reg_read(UC_ARM_REG_LR))
+cpu.hook_add(UC_HOOK_CODE,write,begin=0x306c0be,end=0x306c0be)
+for mode in range(4):
+    expected=refresh(rows,mode)
+    assert folder()==expected
+    cpu.mem_write(0x309d148,struct.pack('<II',0x52140,0x52160))
+    cpu.mem_write(0x309d158,struct.pack('<II',20,0x600))
+    cpu.mem_write(0x3044000,struct.pack('<H',16)+bytes(62))
+    output.clear()
+    call(0x307c9b2,0x309d158,0x3044000,2,0x3044020,1,0x308d148,0x307d148,0,0,0)
+    actual=list(struct.unpack('<16H',output[0x52140]))
+    assert actual==expected,(mode,actual,expected)
+
+browser=image.modules[31]
+off=image.l2f(browser['code_load'])
+cpu.mem_write(browser['code_exec'],bytes(image.d[off:off+browser['code_len']]))
+cpu.ctl_flush_tb()
+for stub in (0x3071f44,0x306b9e2):
+    cpu.mem_write(stub,bytes.fromhex('7047'))
+for fs,songs,dirty,want in [(2,16,0,1),(2,0,0,3),(2,16,1,3),(3,16,0,3)]:
+    cpu.mem_write(0x3077e74,bytes([fs]))
+    cpu.mem_write(0x300c1c0,struct.pack('<H',songs))
+    cpu.mem_write(0x300c1d2,bytes([dirty]))
+    cpu.mem_write(src,bytes([6,0,0,0]))
+    cpu.reg_write(UC_ARM_REG_R0,src)
+    cpu.reg_write(UC_ARM_REG_SP,0x30ff000)
+    cpu.emu_start(0x307bf01,0x307bf3c,count=150)
+    assert cpu.reg_read(UC_ARM_REG_PC)==0x307bf3c,hex(cpu.reg_read(UC_ARM_REG_PC))
+    assert cpu.mem_read(0x30103c8,2)==struct.pack('<H',want)
+from unicorn.arm_const import UC_ARM_REG_R4
+tree=True
+state=0x3004e8c
+cpu.mem_write(state,bytes(600))
+cpu.mem_write(0x30103c8,bytes([1,0]))
+cpu.mem_write(0x3077e74,bytes([2]))
+for depth in range(3):
+    cpu.mem_write(state+depth*56+12,bytes([1,0]))
+    cpu.mem_write(src,bytes(128))
+    cpu.mem_write(src+8,struct.pack('<II',depth,0))
+    cpu.reg_write(UC_ARM_REG_R4,src)
+    cpu.reg_write(UC_ARM_REG_R10,state)
+    cpu.reg_write(UC_ARM_REG_R1,0)
+    cpu.emu_start(0x307d32b,0x307d412,count=300)
+    assert cpu.reg_read(UC_ARM_REG_PC)==0x307d412,hex(cpu.reg_read(UC_ARM_REG_PC))
+    assert cpu.mem_read(state+(depth+1)*56+20,8)==struct.pack('<II',depth+1,depth+1)
+print('Album index, File Browser entry and nested directories passed')
+
