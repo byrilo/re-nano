@@ -116,59 +116,7 @@ random_start:
     cmp ip, #1
     fbne 0x0305e73c
     push {r0-r4,lr}
-    @ Browser 0307bc8a caches the filtered count at depth*56+14.
-    @ Reuse only for the same directory and filter as the playback request.
-    ldr r4, =0x03004e8c
-    ldrh r0, [r4, #0x1cc]
-    cmp r0, #7
-    bhi recount
-    ldr ip, [r4, #0x1f4]
-    cmp ip, #0
-    beq recount
-    ldr ip, [ip, #4]
-    cmp ip, r2
-    bne recount
-    rsb r0, r0, r0, lsl #3
-    add r0, r4, r0, lsl #3
-    ldr r4, [r0, #20]
-    cmp r4, r1
-    bne recount
-    ldrh r0, [r0, #14]
-    cbnz r0, counted
-recount:
-    mov r0, r1
-    mov r1, r2
-    mov r2, r3
-    ldr r3, =0x03077e74
-    ldrb r3, [r3]
-    cmp r3, #3
-    beq extended
-    fbl 0x0305df6e
-    b counted
-extended:
-    ldr r0, =0x03004e8c
-    ldrh r3, [r0, #0x1cc]
-    rsb r3, r3, r3, lsl #3
-    add r0, r0, r3, lsl #3
-    adds r0, #24
-    fbl 0x0305e0f6
-counted:
-    cmp r0, #2
-    blo original
-    lsrs r1, r0, #16
-    bne original
-    ldr r1, =0x0300c170
-    ldr r1, [r1]
-    ldr r2, =0xe000e018
-    ldr r2, [r2]
-    eors r1, r2
-    udiv r2, r1, r0
-    mls r1, r2, r0, r1
-    adds r1, #1
-    str r1, [sp]
-original:
-    pop {r0-r4,lr}
-    fb 0x0305e73c
+    b.w cached_count
     .ltorg
     .org 0x1f0
     .word 0,0
@@ -253,3 +201,60 @@ short_title:
     .org 0x2f0
 header:
     .word 0
+
+    .org 0x300
+cached_count:
+    @ Browser 0307bc8a caches the filtered count at depth*56+14.
+    @ Reuse only for the same directory and filter as the playback request.
+    ldr r4, =0x03004e8c
+    ldrh r0, [r4, #0x1cc]
+    cmp r0, #7
+    bhi recount
+    ldr ip, [r4, #0x1f4]
+    cmp ip, #0
+    beq recount
+    ldr ip, [ip, #4]
+    cmp ip, r2
+    bne recount
+    rsb r0, r0, r0, lsl #3
+    add r0, r4, r0, lsl #3
+    ldr r4, [r0, #20]
+    cmp r4, r1
+    bne recount
+    ldrh r0, [r0, #14]
+    cbnz r0, counted
+recount:
+    mov r0, r1
+    mov r1, r2
+    mov r2, r3
+    ldr r3, =0x03077e74
+    ldrb r3, [r3]
+    cmp r3, #3
+    beq extended
+    fbl 0x0305df6e
+    b counted
+extended:
+    ldr r0, =0x03004e8c
+    ldrh r3, [r0, #0x1cc]
+    rsb r3, r3, r3, lsl #3
+    add r0, r0, r3, lsl #3
+    adds r0, #24
+    fbl 0x0305e0f6
+counted:
+    cmp r0, #2
+    blo original
+    lsrs r1, r0, #16
+    bne original
+    ldr r1, =0x0300c170
+    ldr r1, [r1]
+    ldr r2, =0xe000e018
+    ldr r2, [r2]
+    eors r1, r2
+    udiv r2, r1, r0
+    mls r1, r2, r0, r1
+    adds r1, #1
+    str r1, [sp]
+original:
+    pop {r0-r4,lr}
+    fb 0x0305e73c
+    .ltorg

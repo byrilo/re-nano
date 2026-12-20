@@ -31,7 +31,7 @@ start = im.l2f(browser["code_load"])
 code = im.d[start:start + browser["code_len"]]
 stage = 0x03093400
 browser["code_load"] = base["code_load"] + stage - base["code_exec"]
-browser["code_len"] += 0x300
+browser["code_len"] += 0x400
 offset = im.l2f(browser["code_load"])
 end = stage + browser["code_len"]
 if not (base["code_exec"] <= stage < end <= base["code_exec"] + base["code_len"]
