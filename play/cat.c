@@ -118,7 +118,7 @@ static void draw_game(void)
         caption(7,1,"VISUALIZER UNLOCKED");
         for (unsigned i=game.unlocked; i<earned(); i++)
             caption(4+42*i,12,names[i]);
-        caption(7,14,"OK RETRY   HOLD EXIT");
+        caption(4,24,"OK RETRY   HOLD EXIT");
         flush();
         return;
     }

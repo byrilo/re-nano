@@ -111,7 +111,9 @@ for j in range(55):
     word(0x300c170,3004+4*(i+j))
     call(0x307b428,20)
 assert cpu.mem_read(state+24,1)[0]==2
-grab()
+notice = grab()
+for y in (9,10,20,21,22):
+    assert not any(notice[5*x+y//8] & (1<<(y%8)) for x in range(128))
 save('unlocked.gif',1000)
 key(0x20000040)
 cpu.mem_write(flags,bytes([0]))
