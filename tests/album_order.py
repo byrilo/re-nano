@@ -1,8 +1,9 @@
-"""Run the compiled mod39 record builder and mod40 comparator with a mock DB."""
+"""Run mod39, mod40 and the indexed directory open paths with a mock DB."""
 import sys
 import struct
 from pathlib import Path
 from functools import cmp_to_key
+from unicorn.arm_const import UC_ARM_REG_R10
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE
 from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
                                UC_ARM_REG_R3, UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC)
@@ -24,12 +25,22 @@ pos = image.l2f(m['code_load'])
 cpu.mem_write(m['code_exec'],bytes(image.d[pos:pos+m['code_len']]))
 cpu.mem_write(symbols['now_us'],bytes.fromhex('00207047'))
 cpu.mem_write(0x0300e708,struct.pack('<I',20))
-db, src, left, right = 0x3030000,0x3040000,0x3041000,0x3041100
+db, src, left, right = 0x30a0000,0x3040000,0x3041000,0x3041100
 
 def read(cpu,pc,size,user):
     addr = cpu.reg_read(UC_ARM_REG_R1)
     n = cpu.reg_read(UC_ARM_REG_R2)
-    cpu.mem_write(cpu.reg_read(UC_ARM_REG_R3),bytes(cpu.mem_read(db+addr,n)))
+    if addr >= 0xa600000:
+        data = cpu.mem_read(0x302ac24+addr-0xa600000,n)
+    elif addr >= 0x52a00*512:
+        assert addr in (0x52a00*512,0x52a80*512,0x52b00*512)
+        data = packed.ljust(n,bytes(1)) if addr==0x52a00*512 else bytes(n)
+    elif addr >= 0x8000000:
+        idx=(addr-0x8000000)//16
+        data=struct.pack('<IIII',0 if idx+1<count else 0xffffffff,0,idx,1)
+    else:
+        data = cpu.mem_read(db+addr,n)
+    cpu.mem_write(cpu.reg_read(UC_ARM_REG_R3),bytes(data))
     cpu.reg_write(UC_ARM_REG_R0,0)
     cpu.reg_write(UC_ARM_REG_PC,cpu.reg_read(UC_ARM_REG_LR))
 
@@ -39,25 +50,92 @@ def call(name,*args):
         cpu.reg_write(reg,value)
     cpu.reg_write(UC_ARM_REG_SP,0x30ff000)
     cpu.reg_write(UC_ARM_REG_LR,0x30ef001)
-    cpu.emu_start(symbols[name]|1,0x30ef000,count=100000)
+    if len(args)>4:
+        cpu.mem_write(0x30ff000,struct.pack('<'+'I'*(len(args)-4),*args[4:]))
+    addr = symbols[name] if isinstance(name,str) else name
+    cpu.emu_start(addr|1,0x30ef000,count=3000000)
     assert cpu.reg_read(UC_ARM_REG_PC)==0x30ef000,hex(cpu.reg_read(UC_ARM_REG_PC))
     return cpu.reg_read(UC_ARM_REG_R0)
-
-keys=[]
-for i,(disc,track,title) in enumerate([(2,1,'A10'),(1,2,'A2'),(0,1,'C'),(0,0,'B'),(1,2,'D'),(0,0,'A1')]):
-    cpu.mem_write(src,bytes(1500))
-    cpu.mem_write(src,(title+'.flac').encode('utf-16le'))
-    cpu.mem_write(src+1288,f'{disc:04}{track:04}'.encode('utf-16le'))
-    assert call('cfw_file_record',db+i*2048,src,1,i)
-    keys.append(bytes(cpu.mem_read(0x309b400+8*i,8))+struct.pack('<H',i))
 
 def compare(a,b):
     cpu.mem_write(left,keys[a])
     cpu.mem_write(right,keys[b])
     return call('cfw_cmp',left,right)-1
 
-for mode,expected in enumerate([[2,1,4,3,5,0],[5,1,0,3,2,4],list(range(6))]):
+def refresh(rows,mode):
+    global keys, packed, count
+    cpu.mem_write(m["code_exec"],bytes(image.d[pos:pos+m["code_len"]]))
+    cpu.ctl_flush_tb()
+    cpu.mem_write(symbols['__bss_start'],bytes(symbols['__bss_end']-symbols['__bss_start']))
     cpu.mem_write(0x300c3d1,bytes([mode<<2]))
-    result=sorted(range(6),key=cmp_to_key(compare))
+    cpu.mem_write(0x300e708,struct.pack('<II',20,0))
+    cpu.mem_write(0x3093400,bytes(0x9d00))
+    count=len(rows)
+    for i,(disc,track,title,time,fraction) in enumerate(rows):
+        cpu.mem_write(src,bytes(1500))
+        cpu.mem_write(src,(title+'.flac').encode('utf-16le'))
+        cpu.mem_write(src+1280,struct.pack('<II',100,50+i))
+        cpu.mem_write(src+1288,f'{disc:04}{track:04}'.encode('utf-16le'))
+        cpu.mem_write(0x30ff000+0x5b8+13,struct.pack('<BI',fraction,time))
+        cpu.reg_write(UC_ARM_REG_R10,i)
+        assert call('cfw_hook_file',db+i*2048,src,1)
+    packed=bytes(cpu.mem_read(0x309b400,8*count))
+    keys=[packed[8*i:8*i+8]+struct.pack('<H',i) for i in range(count)]
+    return sorted(range(count),key=cmp_to_key(compare))
+
+def folder():
+    cpu.mem_write(0x3067090,bytes.fromhex("7047"))
+    # Simulate the two previous passes replacing the zeroed cache tags.
+    for field in [0x400,0x500]:
+        call('cfw_keyread',0x30001,field,8,left)
+    # Run the two stock grouping passes and read the resulting directory index.
+    cpu.mem_write(0x306c01c,bytes.fromhex('00207047'))
+    cpu.mem_write(0x309d158,struct.pack('<II',0x300,0x2c))
+    cpu.mem_write(0x300e710,bytes(4))
+    cpu.mem_write(0x302ac24,bytes(8192))
+    cpu.mem_write(0x3044000,bytes(64))
+    call(0x307c9b2,0x309d158,0x3044000,2,0x3044020,1,0x308d148,0x307d148,0,0,1)
+    return list(struct.unpack('<'+'H'*count,cpu.mem_read(0x302ac24,count*2)))
+
+base=0x5d665000
+sample=[(2,1,'A10',base+3,0),(1,2,'A2',base+2,0),(0,1,'C',base+1,0),
+        (0,0,'B',base,80),(1,2,'D',base+2,0),(0,0,'A1',base,10)]
+for mode,expected in enumerate([[2,1,4,0,5,3],[5,1,0,3,2,4],list(range(6)),[5,3,2,1,4,0]]):
+    result=refresh(sample,mode)
     assert result==expected,(mode,result,keys)
-print('Album order passed: disc/track, missing tags, ties, filename, card order')
+    result=folder()
+    assert result==expected,('folder',mode,result,expected)
+def verify_selection(expected):
+    # Stock listing and open-by-index callbacks share the folder permutation.
+    # Stop before long filename reconstruction and FAT device access.
+    for i,rec in enumerate(expected):
+        for start,end,regs,offset,delta in [
+            (0x305e478,0x305e52a,[0,i,1,left],56,96),
+            (0x305beba,0x305bf3e,[left,0,i,1],404,448),
+        ]:
+            for reg,value in zip((UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3),regs):
+                cpu.reg_write(reg,value)
+            cpu.reg_write(UC_ARM_REG_SP,0x30ff000)
+            cpu.emu_start(start|1,end,count=500)
+            assert cpu.reg_read(UC_ARM_REG_PC)==end
+            sp=cpu.reg_read(UC_ARM_REG_SP)
+            assert sp==0x30ff000-delta
+            actual=struct.unpack('<I',cpu.mem_read(sp+offset,4))[0]
+            assert actual==50+rec,(start,i,actual,rec)
+
+# Non-numeric filenames in card order. Track 1 is at directory position 10.
+sequence=[16,10,14,5,8,15,12,7,2,1,9,4,6,3,13,11]
+rows=[(1,n,chr(65+i),base+n,10) for i,n in enumerate(sequence)]
+expected=sorted(range(len(rows)),key=lambda i: sequence[i])
+for numbered in (True,False):
+    sample=rows if numbered else [(d,0,name,stamp,frac) for d,n,name,stamp,frac in rows]
+    assert refresh(sample,0)==expected
+    assert folder()==expected
+    verify_selection(expected)
+mixed=[(1,0,'A',base,90),(1,0,'Z',base,5),(1,0,'X',base,5),
+       (2,1,'B',base+3,0),(1,0,'C',0,0),(1,1,'D',base+8,0)]
+expected=[5,3,1,2,0,4]
+assert refresh(mixed,0)==expected
+assert folder()==expected
+verify_selection(expected)
+print('Album, folder, indexed names and file selection passed')
