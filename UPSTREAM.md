@@ -142,7 +142,7 @@ Type this and press Enter:
 
 | macOS | Windows / Linux |
 |---|---|
-| `gmake DAILY_MIX=1 GAPLOG=4 DATE=20270103` | `make DAILY_MIX=1 GAPLOG=4 DATE=20270103` |
+| `gmake DAILY_MIX=1 GAPLOG=4 DATE=20270107` | `make DAILY_MIX=1 GAPLOG=4 DATE=20270107` |
 
 The build prints many lines. It worked if the last two lines are:
 
@@ -193,10 +193,10 @@ To go back to the official firmware, build the stock code with a newer date and
 flash it the same way:
 
 ```sh
-make recovery DATE=20270104
+make recovery DATE=20270108
 ```
 
-The example uses a date one day after Re:Nano 1.0.0. If you flashed custom
+The example uses a date one day after the development build. If you flashed custom
 builds with later dates, pass a newer one: `make recovery DATE=...`.
 
 This writes `out/recovery/NANOV300.IMG`: FiiO's unmodified code with only the

@@ -14,7 +14,7 @@ for p in paths:
         content = line.partition("#")[0].strip()
         if content:
             lines.append(content)
-with zipfile.ZipFile("out/Re-Nano-1.0.0.zip", "w", zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile("out/Re-Nano-dev.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for name in ("README.md", "README.ru.md", "LICENSE", "UPSTREAM.md", "tools/apply.py",
                  "tools/menu_stage.py", "tools/rknano_fw.py"):
         z.write(name, Path(name).name)

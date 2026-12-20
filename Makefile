@@ -61,10 +61,10 @@ help:
 check:
 	$(FWTOOL) check $(FW)
 
-# The published 1.0.0 ZIP verifies the original splash against a pinned hash.
+# Keep the development package separate from the published release.
 .PHONY: package
 package: build
-	$(PY) tools/package.py $(filter-out out/gen/menu_stage.patch patches/daily_poweron.patch,$(PATCHES) $(GEN) $(BLOB) $(PLAY))
+	$(PY) tools/package.py $(filter-out out/gen/menu_stage.patch,$(PATCHES) $(GEN) $(BLOB) $(PLAY))
 
 build: check $(PATCHES) $(GEN) $(BLOB) $(PLAY)
 	@mkdir -p $(dir $(OUT))

@@ -29,6 +29,8 @@ The startup animation on the left is in `main`. The shutdown animation on the ri
 
 ## Controls
 
+**Auto Resume (development builds).** Under **Settings → Music Settings → Auto Resume**, choose **Disabled** to start at the main menu. The default is **Enabled**. The setting survives updates to builds that support it. Version 1.0.0 does not have this switch.
+
 **Shuffle an album.** Open a music folder. The first track is already selected. Tap Previous to highlight Shuffle, then press Confirm. Tap Next to return to the first track.
 
 **Create a Daily Mix.** The default mix includes 25 favorites and 25 random songs. A heart marks each favorite. If either group runs short, the player fills the remaining slots from the other group. If your library is smaller than the mix, it includes every track.
