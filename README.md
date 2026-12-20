@@ -1,86 +1,88 @@
 # Re:Nano
 
-Прошивка для **FiiO SNOWSKY ECHO NANO** на базе FiiO 3.0.0. После включения плеер продолжает песню с места остановки. Можно перемешать один альбом, всю карту или собрать подборку из любимых и случайных песен.
+**English** | [Русский](README.ru.md)
 
-[Скачать Re:Nano 1.0.0](https://github.com/byrilo/re-nano/releases/download/v1.0.0/Re-Nano-1.0.0.zip) · [Установка](#установка) · [Сборка из исходников](UPSTREAM.md) · [Восстановление](#восстановление)
+Custom firmware for the **FiiO SNOWSKY ECHO NANO**, based on FiiO 3.0.0. Pick up where you left off when you turn the player back on. Shuffle one album, shuffle the entire card, or mix your favorites with random tracks.
 
-## Что изменилось по сравнению с заводской прошивкой
+[Download Re:Nano 1.0.0](https://github.com/byrilo/re-nano/releases/download/v1.0.0/Re-Nano-1.0.0.zip) · [Installation](#installation) · [Build from source](UPSTREAM.md) · [Recovery](#recovery)
 
-| Функция | Как работает |
+## What changes compared with stock firmware?
+
+| Feature | How it works |
 | --- | --- |
-| Автозапуск | Если выключить плеер во время музыки, при включении трек продолжится с точностью до секунды. Для тихого запуска поставь музыку на паузу и подожди три секунды перед выключением. |
-| Shuffle | Из главного меню перемешивает всю карту. В папке перемешивает только её треки. Чтобы вернуться к обычному порядку, выбери песню через «Файлы». |
-| Daily Mix | Значок пластинки открывает подборку без повторов. Состав и текущая позиция сохраняются на microSD. |
-| Избранное | Плеер сохраняет на карте резервную копию непустого списка. После обновления его можно восстановить. |
-| Медиатека | Обновляется быстрее. Плеер сравнивает названия целиком, поэтому альбомы, исполнители и жанры с одинаковыми первыми буквами больше не сливаются. |
-| Recent Albums | Показывает новые альбомы первыми по дате создания папки. |
-| Artists и Album Artists | Можно искать музыку по исполнителю песни или всего альбома. |
-| Переходы между треками | Поддерживаются CUE, FLAC и некоторые MP3. Условия приведены ниже. |
-| Неподдерживаемые файлы | Плеер пропускает их без всплывающего окна. После десяти ошибок подряд воспроизведение останавливается. |
-| Настройки | Режим воспроизведения и переход между папками сохраняются при обновлении прошивки. |
-| Энергосбережение | Во время воспроизведения снижена частота процессора. Между событиями процессор может переходить в сон даже при включённом экране. |
+| Auto-resume | Turn the player off during playback and it resumes within a second of where you stopped. To start in silence, pause and wait three seconds before switching off. |
+| Shuffle | Shuffle from the main menu plays the whole card in random order. Shuffle inside a folder stays in that folder. Select a song in Folder Navigation to return to sequential playback. |
+| Daily Mix | The record icon opens a mix with no duplicate tracks. The player saves the queue and your place on the microSD card. |
+| Favorites | The player backs up your favorites to the card whenever the list is nonempty. You can restore them after a firmware update. |
+| Media library | Refreshes are faster. The player compares full names so albums, artists and genres that start with the same letters stay separate. |
+| Recent Albums | Albums appear newest first, sorted by folder creation date. |
+| Artists and Album Artists | Browse by individual track artist or by album artist. |
+| Gapless playback | Works with CUE, FLAC and some MP3 files. See the format requirements below. |
+| Unsupported files | The player skips them without a pop-up and stops after ten consecutive failures. |
+| Settings | Play mode and Folder Jumping Song survive firmware updates. |
+| Power saving | The CPU runs at a lower clock speed during playback and can sleep between events even with the screen on. |
 
-## Управление
+## Controls
 
-**Перемешать альбом.** Открой папку с музыкой. Курсор стоит на первой песне. Коротко нажми «Назад», чтобы выделить Shuffle, и подтверди выбор. «Вперёд» возвращает курсор на песню.
+**Shuffle an album.** Open a music folder. The first track is already selected. Tap Previous to highlight Shuffle, then press Confirm. Tap Next to return to the first track.
 
-**Собрать Daily Mix.** По умолчанию в подборке 25 избранных песен и 25 случайных. Сердце отмечает избранное. Если в одной группе мало песен, плеер добирает их из другой. Если во всей медиатеке меньше треков, в подборку попадут все.
+**Create a Daily Mix.** The default mix includes 25 favorites and 25 random songs. A heart marks each favorite. If either group runs short, the player fills the remaining slots from the other group. If your library is smaller than the mix, it includes every track.
 
-На первой песне нажми «Назад», чтобы раскрыть строку **New / Settings**.
+With the first track selected, tap Previous to expand **New / Settings**.
 
-- **New Mix** собирает новую подборку. То же делает долгое нажатие «Вперёд» в списке.
-- **Mix Settings** задаёт размер подборки от 1 до 100 треков и долю избранного. Нажми подтверждение, измени число кнопками «Назад» и «Вперёд», подтверди и выбери **Save & Mix**.
-- **Restore Favs** восстанавливает избранное, если список пуст и порядок записей в медиатеке сохранился. Подтверди дважды.
+- **New Mix** creates a fresh mix. You can also hold Next while browsing the list.
+- **Mix Settings** lets you choose 1 to 100 tracks and how many should be favorites. Press Confirm, adjust the number with Previous or Next, press Confirm again, then choose **Save & Mix**.
+- **Restore Favs** restores your favorites if the list is empty and the library order is unchanged. Confirm twice.
 
-## Бесшовное воспроизведение
+## Gapless playback
 
-Включается в **Settings → Music Settings → Gapless Playback**. Функция экспериментальная.
+Turn on **Settings → Music Settings → Gapless Playback**. This feature is experimental.
 
-| Формат | Условия |
+| Format | Requirements |
 | --- | --- |
-| CUE | Соседние треки одного файла при запуске из медиатеки. |
-| FLAC | У соседних файлов совпадают частота, разрядность и число каналов. |
-| MP3 | Стерео 44,1 кГц, заголовок Xing или Info и данные об отступах кодировщика. На стыке возможен щелчок. |
+| CUE | Play adjacent tracks from the same file through the media library. |
+| FLAC | Both files must have the same sample rate, bit depth and channel count. |
+| MP3 | 44.1 kHz stereo with a Xing or Info header and encoder delay and padding data. You may hear a click between tracks. |
 
-В Daily Mix, Shuffle, при повторе одной песни, воспроизведении одного трека и повторе A–B остаётся обычный переход.
+Daily Mix, Shuffle, Repeat One, Play One and A–B repeat use the standard track transition.
 
 <details>
-<summary>Как собрать альбом MP3 в один FLAC с разметкой CUE</summary>
+<summary>Combine an MP3 album into one FLAC file with a CUE sheet</summary>
 
-В [исходниках](https://github.com/byrilo/re-nano/tree/v1.0.0) есть утилита для альбомов, где на стыках слышны щелчки. Установи FFmpeg и передай файлы по порядку.
+If you hear clicks between tracks, try the album conversion tool in the [source code](https://github.com/byrilo/re-nano/tree/v1.0.0). Install FFmpeg and pass the tracks in playback order.
 
 ```sh
 python tools/mp3_album.py Album 01.mp3 02.mp3 03.mp3
 ```
 
-Скопируй папку Album на карту и обнови медиатеку.
+Copy the Album folder to the card and refresh the media library.
 
 </details>
 
-## Установка
+## Installation
 
-> Подходит только для ECHO NANO. Установка сторонней прошивки может вывести плеер из строя. Сохрани важные файлы и заранее подготовь образ для восстановления.
+> For the ECHO NANO only. Installing custom firmware can leave the player unusable. Back up your files and prepare the recovery image before updating.
 
-1. Распакуй [архив релиза](https://github.com/byrilo/re-nano/releases/tag/v1.0.0). Скачай [заводскую прошивку ECHO NANO V3.0.0](https://fiio.com/newsinfo/1154991.html) и положи `NANOV300.IMG` рядом с `apply.py`.
-2. В этой папке запусти `py apply.py` в Windows или `python3 apply.py` в Linux и macOS. Нужен Python 3.8 или новее. Дождись двух строк `OK`.
-3. Выключи плеер, извлеки microSD и подключи плеер к компьютеру. Скопируй файл из **Custom** в корень внутренней памяти, сохранив имя `NANOV300.IMG`.
-4. Безопасно извлеки плеер, отключи USB и перезапусти его. Дождись окончания обновления. В **About** отображается номер базовой версии **7.2.0**.
-5. Верни карту и выполни **Media Library → Media Library Refresh**.
+1. Extract **Re-Nano-1.0.0.zip** from the [release page](https://github.com/byrilo/re-nano/releases/tag/v1.0.0). Download the [official ECHO NANO V3.0.0 firmware](https://fiio.com/newsinfo/1154991.html) and place `NANOV300.IMG` next to `apply.py`.
+2. From that folder, run `py apply.py` on Windows or `python3 apply.py` on Linux and macOS. You need Python 3.8 or later. Wait for two lines starting with `OK`.
+3. Turn off the player, remove the microSD card and connect the player to your computer. Copy `NANOV300.IMG` from **Custom** to the root of the player's internal storage. Keep the filename unchanged.
+4. Safely eject the player, unplug USB and restart it. Wait for the update to finish. **About** shows the base version **7.2.0**.
+5. Reinsert the card and run **Media Library → Media Library Refresh**.
 
-## Восстановление
+## Recovery
 
-Для возврата к заводской версии повтори установку с файлом из **Recovery**. В нём сохранён код FiiO 3.0.0 и изменена дата обновления. Плеер выбирает более свежий образ. У этой версии дата `20270103`, у восстановления `20270104`. После восстановления для повторной установки понадобится [сборка с более поздней датой](UPSTREAM.md#build-date).
+To return to stock firmware, repeat the installation using the file in **Recovery**. It contains the original FiiO 3.0.0 code with an updated image date. The player boots the newer image. Re:Nano 1.0.0 uses `20270103` and recovery uses `20270104`. To reinstall Re:Nano after recovery, [build an image with a later date](UPSTREAM.md#build-date).
 
 <details>
-<summary>Какие файлы появляются на microSD</summary>
+<summary>Files on the microSD card</summary>
 
-| Файлы | Назначение |
+| Files | Purpose |
 | --- | --- |
-| `DMIXQUA.DAT`, `DMIXQUB.DAT` | Подборка, позиция и настройки Daily Mix |
-| `DMIXFVA.DAT`, `DMIXFVB.DAT` | Резервные копии избранного |
-| `NANOAUTO.DAT` | Метка автозапуска |
-| `CFWLOG.TXT`, `CFWGAP.TXT` | Журналы обновления медиатеки и переходов между песнями |
+| `DMIXQUA.DAT`, `DMIXQUB.DAT` | Daily Mix queue, position and settings |
+| `DMIXFVA.DAT`, `DMIXFVB.DAT` | Favorites backups |
+| `NANOAUTO.DAT` | Auto-resume marker |
+| `CFWLOG.TXT`, `CFWGAP.TXT` | Library refresh and playback transition logs |
 
 </details>
 
-[Известные ограничения](UPSTREAM.md#known-issues) · [Оригинал от Marek Pleskac](https://github.com/maaraneasi/nanitecfw/tree/e16fe09) · [Лицензия MIT](LICENSE)
+[Known issues](UPSTREAM.md#known-issues) · [Original project by Marek Pleskac](https://github.com/maaraneasi/nanitecfw/tree/e16fe09) · [MIT license](LICENSE)
