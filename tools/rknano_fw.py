@@ -192,7 +192,7 @@ class Image:
         # A set OLED pixel is black in the source bitmap.
         pixels = b"".join(b"\0\0" if byte & (128 >> i) else b"\xff\xff"
                           for byte in bits for i in range(8))
-        for index in ([229, 0] if frame == 25 else [1] if frame == 36 else [204 + frame]):
+        for index in ([239, 0] if frame == 35 else [1] if frame == 36 else [204 + frame]):
             w, h, flags, size, offset = struct.unpack_from("<HHIII", self.d, base+32+16*index)
             expected = 0x9cd44 + frame*8192 if index else 0x1320
             name = ("A_POWERON%02d_" % frame if index else "A_POWERON0_").encode()

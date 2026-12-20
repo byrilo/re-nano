@@ -9,16 +9,19 @@ import rknano_fw
 
 im = rknano_fw.load(sys.argv[1])
 menu, player = im.modules[21], im.modules[35]
-# The resource table stores 26 boot frames, 10 shutdown frames and two static fallbacks.
+# The resource table stores 36 boot frames and two static logos.
 base = next(s["offset"] for s in im.sections if s["name"] == "images")
+seen = set()
 for kind, number, bits in rknano_fw.parse_patches(["@patches/daily_poweron.patch"]):
     if kind != "poweron":
         continue
-    for idx in ([229, 0] if number == 25 else [1] if number == 36 else [204 + number]):
+    seen.add(number)
+    for idx in ([239, 0] if number == 35 else [1] if number == 36 else [204 + number]):
         start = base + struct.unpack_from("<I", im.d, base + 44 + 16 * idx)[0]
         words = struct.unpack_from("<4096H", im.d, start)
         assert all(v == (0 if bits[i // 8] & (128 >> (i % 8)) else 65535)
                    for i, v in enumerate(words))
+assert seen == set(range(37))
 print("Boot and shutdown frames passed")
 
 assert player['code_load'] + player['code_len'] <= menu['code_load']
