@@ -11,12 +11,7 @@ icons:
 #include "daily_icon.inc"
     .org 0x80
     @ 0307b8b0: called from strip_extra with r4 pointing at the strip.
-    ldrsh.w r0, [r4, #2]
-    adds r0, #100
-    ldrsh.w r1, [r4]
-    movs r2, #6
-    adr r3, icons
-    fb 0x03050a54
+    fb 0x0307bab8
     .org 0xa0
     @ 0307b8d0: preserve the old library and Shuffle paths.
     ldr r1, =0x0300e6f0

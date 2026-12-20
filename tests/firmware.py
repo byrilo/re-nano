@@ -35,8 +35,8 @@ def read(mod, address, count):
 icon = bytes(int(x, 16) for x in re.findall(r'0x[0-9a-f]{2}',
              Path('patches/daily_icon.inc').read_text()))
 assert len(icon) == 40 and read(21, 0x0307b884, 40) == icon
-assert read(21, 0x0307b828, 4) == struct.pack('<I', 0x0307b868)
-assert read(21, 0x0307b880, 4) == struct.pack('<I', 0x0307b884)
+assert read(21, 0x0307b828, 4) == struct.pack('<I', 0x0307ba70)
+assert read(21, 0x0307ba88, 8) == struct.pack('<II', 0x0307b884, 0x0307ba90)
 # Long Next enters the new handler. The overlay and long Select retain
 # the original instructions, and short Next still increments the cursor.
 assert read(21, 0x0307b15c, 4) == bytes.fromhex("00f0f8bb")
@@ -46,7 +46,7 @@ for start, size in [(0x0307b8d0, 0x80), (0x0307b950, 48)]:
     handler = read(21, start, size)
     assert struct.pack('<I', 0x20000004) in handler
     assert struct.pack('<I', 0x20000040) not in handler
-assert read(21, 0x0307b2c0, 2) == bytes.fromhex('0628')
+assert read(21, 0x0307b2c0, 2) == bytes.fromhex('0728')
 assert read(21, 0x0307ae89, 2) == bytes.fromhex('0b0b')
 assert read(23, 0x0307b15e, 2) == bytes.fromhex('5a22')
 assert read(23, 0x0307b200, 2) == bytes.fromhex('852a')

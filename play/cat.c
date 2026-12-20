@@ -1,0 +1,115 @@
+#include "cat.h"
+#if GL_DAILY_MIX
+/* Window 0 owns this byte. Reloading its overlay also closes the game. */
+#define ACTIVE (*(volatile u8 *)0x0307bbf0)
+
+static struct {
+    u32 tick, steps, seed;
+    int x, jump, duck, mode, bird;
+    unsigned score;
+} game;
+
+enum { RUN, PAUSE, LOST };
+static const u8 lift[] = {0,3,6,9,11,13,14,15,16,16,16,16,15,14,13,11,9,6,3};
+
+void gl_cat_start(void)
+{
+    game.tick = game.seed = TICKS;
+    game.steps = game.score = 0;
+    game.x = 127;
+    game.jump = game.duck = game.bird = 0;
+    game.mode = RUN;
+    ACTIVE = 1;
+}
+
+u32 gl_cat_key(u32 k)
+{
+    if (k == 0x20000040 || k == 0x40001000) {
+        ACTIVE = 0;
+        fw_msg_post(50);
+        fw_msg_post(51);
+        return 0;
+    }
+    if (k == 0x40000040) {
+        if (game.mode == LOST) gl_cat_start();
+        else game.mode ^= 1;
+        game.tick = TICKS;
+        return 0;
+    }
+    unsigned button = k & 0x0fffffff;
+    if (button != 4 && button != 8 && button != 64) return k;
+    if (game.mode == RUN && !game.jump && !game.duck && k>>28 == 4) {
+        if (button == 4) game.jump = 1;
+        if (button == 8) game.duck = 19;
+    }
+    return 0;
+}
+
+static void advance(void)
+{
+    game.steps++;
+    int old = game.x;
+    game.x -= 2 + (game.score >= 5) + (game.score >= 15);
+    if (game.x < 29 && game.x+7 > 19 &&
+        (game.bird ? !game.duck : lift[game.jump] < 7))
+        game.mode = LOST;
+    if (game.x <= 12 && old > 12) game.score++;
+    if (game.x < -10) {
+        game.seed = game.seed*1664525u+1013904223u;
+        game.bird = game.seed >> 31;
+        game.x = 128 + ((game.seed>>16)&31);
+    }
+    if (game.jump && ++game.jump == (int)sizeof lift) game.jump = 0;
+    if (game.duck) game.duck--;
+}
+
+static void draw_game(void)
+{
+    static const u16 cat[] = {0x840,0xcc0,0xfc1,0xbe1,0xff3,0x7fe,0x3fc};
+    static const u16 low[] = {0x841,0xffe,0xbfc,0x7fc};
+    static const u16 bird[] = {0x82,0x44,0x7e,0x3f,0x1c};
+    static const u16 pipe[] = {255,255,66,126,82,74,126};
+    static const u16 moon[] = {12,6,3,3,7,78,60};
+    static const u16 digits[] = {0x7b6f,0x749a,0x73e7,0x79e7,0x49ed,
+                                 0x79cf,0x7bcf,0x4927,0x7bef,0x79ef};
+    clear_screen();
+    sprite(4,1,moon,7);
+    for (int i = 0; i < 10; i++) dot((i*37-game.steps/6)&127,1+i*7%12);
+    for (int x = 0; x < 128; x++) {
+        unsigned world = x + game.steps;
+        dot(x,26);
+        if (world%13) dot(x,28);
+        if ((world+6)%13 == 0) dot(x,30);
+    }
+    int y = 18-lift[game.jump];
+    if (game.duck) sprite(17,22,low,4);
+    else {
+        sprite(17,y,cat,7);
+        int stride = (game.steps/3)&1;
+        dot(20+stride,y+7);
+        dot(26-stride,y+7);
+    }
+    if (game.bird) sprite(game.x,16+(game.steps/4)%2,bird,5);
+    else sprite(game.x,19,pipe,7);
+    unsigned n = game.score;
+    for (int x = 124; x >= 112; x -= 4, n /= 10)
+        for (int i = 0; i < 15; i++)
+            if (digits[n%10] & (1<<i)) dot(x+i%3,1+i/3);
+    static const u16 pause[] = {99,99,99,99,99,99,99};
+    static const u16 retry[] = {60,66,129,129,1,7,15,7,1};
+    if (game.mode) sprite(60,8,game.mode == LOST ? retry : pause,
+                          game.mode == LOST ? 9 : 7);
+    flush();
+}
+
+int gl_cat_frame(void)
+{
+    u32 now = TICKS;
+    if (!BANK && now-game.tick >= 4) {
+        game.tick = now;
+        if (game.mode == RUN) advance();
+        draw_game();
+    }
+    return 1;
+}
+#endif

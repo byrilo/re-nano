@@ -89,7 +89,7 @@ recovery: check
 	$(FWTOOL) patch $(FW) out/recovery/NANOV300.IMG --date $(DATE)
 	$(FWTOOL) crc out/recovery/NANOV300.IMG
 
-out/gen/%.patch: patches/%.S patches/fw.inc patches/daily_icon.inc $(CONFIG) out/gen/syms.inc out/gen/play_syms.inc tools/asm2patch.sh
+out/gen/%.patch: patches/%.S patches/fw.inc patches/daily_icon.inc patches/cat_icon.inc $(CONFIG) out/gen/syms.inc out/gen/play_syms.inc tools/asm2patch.sh
 	tools/asm2patch.sh $< $@
 
 verify:
