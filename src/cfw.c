@@ -96,7 +96,7 @@ _Static_assert(0x03093400 + FOLDER_MAX * 8 + WIN_SIZE + sizeof(struct walkbuf) <
 
 #define KWIN_SEC 2      /* key window: 2 sectors = 128 songs of one field */
 #define KWINS 2
-#define HWINS 3         /* hash windows: 1 sector = 128 songs of one field */
+#define HWINS 2         /* hash windows: 1 sector = 128 songs of one field */
 
 static struct {                                 /* sort: read caches */
     u8 kbuf[KWINS][KWIN_SEC * 512];
@@ -279,8 +279,65 @@ static unsigned track_order(void)
 }
 
 static u32 numbered;
+/* Before sorting, borrow the idle cache for one contiguous directory run.
+ * Require a unique sequence starting at 1 on a majority of its files. */
+static u32 parent, first, hits, highest;
+static void finish_prefixes(u32 end)
+{
+    u8 *nums = cache.kbuf[0];
+    if (hits >= 2 && highest == hits && hits * 2 > end - first) {
+        for (u32 i = first; i < end;) {
+            u32 sec = i >> 6, addr = st.base + SEC_KEYS + sec;
+            u16 *buf = (u16 *)WALK->keys[0];
+            if (sec != (u32)WALK->ksec) {
+                buf = (u16 *)cache.kbuf[1];
+                read_secs(addr, 1, buf);
+            }
+            do {
+                u16 *k = buf + (i & 63) * 4;
+                if (nums[i-first] && k[0] >= 0x4000) {
+                    k[0] = 0x3000;
+                    k[1] = 0x100 + nums[i-first];
+                    k[2] = k[3] = 0;
+                }
+                i++;
+            } while (i < end && (i & 63));
+            if (sec != (u32)WALK->ksec) write_secs(addr, 1, buf);
+        }
+    }
+    first = end;
+    hits = highest = 0;
+}
+
+static void prefix(u32 i, const u8 *rec)
+{
+    u32 dir = *(const u32 *)rec;
+    if (dir != parent) {
+        finish_prefixes(i);
+        parent = dir;
+    }
+    u32 pos = i - first;
+    if (pos >= 198) return;
+    cache.kbuf[0][pos] = 0;
+    const u16 *s = (const u16 *)(rec + 0x300);
+    unsigned n = 0;
+    while ((unsigned)(*s - '0') < 10 && n < 100)
+        n = n * 10 + *s++ - '0';
+    if (!n || n > 99 || !(*s == '.' || *s == '-' || *s == '_' ||
+        (*s == ' ' && s[1] == '-'))) return;
+    u8 *nums = cache.kbuf[0];
+    for (unsigned j = 0; j < pos; j++)
+        if (nums[j] == n) { highest = 100; return; }
+    nums[pos] = n;
+    hits++;
+    if (n > highest) highest = n;
+}
+
 static void compact_put(u32 recno, const u8 *rec, u32 date, const u8 *sp)
 {
+    if (track_order() == BY_TRACK) {
+        prefix(recno, rec);
+    }
     int ks = recno >> 6, hs = recno >> 7;
     if (ks != WALK->ksec || hs != WALK->hsec) {
         compact_flush();
@@ -766,6 +823,7 @@ void cfw_scan(volatile u16 *lib, u32 base)
     fread_hook(1);
     mod39_walk();
     fread_hook(0);
+    finish_prefixes(st.songs);
     compact_flush();
     log_printf("order %u numbered %u/%u\r\n", track_order(), numbered, st.songs);
     st.t_walk = fw_ticks();
