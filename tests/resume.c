@@ -11,7 +11,7 @@
 static u32 FS_TYPE, TRACK[2]={90000,32000}, PLAY_STATE, DEC_STATE, size, fail;
 static u16 test_id=12;
 static u8 disk[512];
-static u32 settings[100];
+static u32 settings[160];
 #define SETTINGS ((u8 *)settings)
 #define FI16(x) ((x)==2?test_id:1)
 static struct {int active; Mix list;} session;
@@ -38,6 +38,21 @@ int main(void)
     SETTINGS[0x66]=test_id;
     settings[0x68/4]=80000;
     assert(!gl_resume_boot());
+    for (unsigned flags=0; flags<4; ++flags) {
+        SETTINGS[0x241]=0;
+        start();
+        SETTINGS[0x241]=flags;
+        assert(gl_resume_boot()==!(flags & 2));
+        start();
+        assert(gl_resume_boot()==!(flags & 2));
+    }
+    SETTINGS[0x241]=0;
+    start();
+    SETTINGS[0x241]=2;
+    gl_resume_service();
+    SETTINGS[0x241]=0;
+    assert(!gl_resume_boot());
+    size=0;
     busy=1;
     start();
     assert(!size);

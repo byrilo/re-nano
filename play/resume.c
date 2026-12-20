@@ -51,7 +51,11 @@ void gl_resume_service(void)
     u32 now = TICKS;
     unsigned id = FI16(2);
     u32 pos = TRACK ? TRACK[1] : 0, duration = TRACK ? TRACK[0] : 0;
-    if (PLAY_STATE == 3) {
+    if (SETTINGS[0x241] & 2u) {
+        /* Clear an armed ticket once, even if the decoder has stopped. */
+        paused = 0;
+        id = duration = 0;
+    } else if (PLAY_STATE == 3) {
         if (!paused) { paused = 1; pause_at = now; }
         /* PowerOffDetec also pauses audio. Peek, never consume its events.
          * The decoder may pause before the power manager posts them. */
@@ -87,7 +91,7 @@ int gl_resume_boot(void)
     if (read_ticket() != 1 || !rec.ordinal) return 0;
     unsigned id = rec.ordinal, mix = rec.mix;
     u32 saved = *(volatile u32 *)(SETTINGS + 0x68);
-    int match = !SETTINGS[0x42] && SETTINGS[0x6c] == 1 &&
+    int match = !(SETTINGS[0x241] & 2u) && !SETTINGS[0x42] && SETTINGS[0x6c] == 1 &&
         id < 65535 && id == *(volatile u16 *)(SETTINGS + 0x66) &&
         saved && saved < rec.duration &&
         (rec.magic == 0x3252414e || (saved > rec.position ? saved - rec.position : rec.position - saved) <= 3000);
