@@ -9,7 +9,13 @@ Custom firmware for the **FiiO SNOWSKY ECHO NANO**, based on FiiO 3.0.0. Pick up
 | ![Startup](docs/media/startup.gif) | ![Shutdown](docs/media/shutdown.gif) |
 | :---: | :---: |
 
-The startup animation on the left ships with Re:Nano. The shutdown animation on the right is a concept.
+### Development build after 1.1.0
+
+Startup is on the left and shutdown on the right. This build uses `20270113` for Custom and `20270114` for Recovery.
+
+Choose **Music Settings → Album Order**, then refresh the library. Albums use disc and track numbers by default. Within each disc, unnumbered songs follow numbered tracks in card scan order. You can also choose File Name or Card Order. Folder Navigation keeps its directory order.
+
+Score 25 points in one Nano Cat run to unlock Tunnel, 50 for City or 100 for Orbit. New unlocks appear after the game. Choose a scene under **Music Settings → Visualizer**. Cat is available from the start. Resetting all settings clears unlocks.
 
 ## What changes compared with stock firmware?
 
