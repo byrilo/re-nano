@@ -4,12 +4,12 @@
 
 Custom firmware for the **FiiO SNOWSKY ECHO NANO**, based on FiiO 3.0.0. Pick up where you left off when you turn the player back on. Shuffle one album, shuffle the entire card, or mix your favorites with random tracks.
 
-[Download Re:Nano 1.0.0](https://github.com/byrilo/re-nano/releases/download/v1.0.0/Re-Nano-1.0.0.zip) · [Installation](#installation) · [Build from source](UPSTREAM.md) · [Recovery](#recovery)
+[Download Re:Nano 1.1.0](https://github.com/byrilo/re-nano/releases/download/v1.1.0/Re-Nano-1.1.0.zip) · [Installation](#installation) · [Build from source](UPSTREAM.md) · [Recovery](#recovery)
 
 | ![Startup](docs/media/startup.gif) | ![Shutdown](docs/media/shutdown.gif) |
 | :---: | :---: |
 
-The startup animation on the left is in `main`. The shutdown animation on the right is a concept. Neither animation ships in v1.0.0.
+The startup animation on the left ships with Re:Nano. The shutdown animation on the right is a concept.
 
 ## What changes compared with stock firmware?
 
@@ -29,7 +29,7 @@ The startup animation on the left is in `main`. The shutdown animation on the ri
 
 ## Nano Cat and the music visualizer
 
-Both features are in `main`. Version 1.0.0 does not include them. Click either emulator screenshot to see the animation.
+Click either emulator screenshot to see the animation.
 
 | Nano Cat | Music visualizer |
 | :---: | :---: |
@@ -41,7 +41,7 @@ Both features are in `main`. Version 1.0.0 does not include them. Click either e
 
 ## Controls
 
-**Auto Resume (development builds).** Under **Settings → Music Settings → Auto Resume**, choose **Disabled** to start at the main menu. The default is **Enabled**. The setting survives updates to builds that support it. Version 1.0.0 does not have this switch.
+**Auto Resume.** Under **Settings → Music Settings → Auto Resume**, choose **Disabled** to start at the main menu. The default is **Enabled**. The setting survives updates to builds that support it.
 
 **Shuffle an album.** Open a music folder. The first track is already selected. Tap Previous to highlight Shuffle, then press Confirm. Tap Next to return to the first track.
 
@@ -68,7 +68,7 @@ Daily Mix, Shuffle, Repeat One, Play One and A–B repeat use the standard track
 <details>
 <summary>Combine an MP3 album into one FLAC file with a CUE sheet</summary>
 
-If you hear clicks between tracks, try the album conversion tool in the [source code](https://github.com/byrilo/re-nano/tree/v1.0.0). Install FFmpeg and pass the tracks in playback order.
+If you hear clicks between tracks, try the album conversion tool in the [source code](https://github.com/byrilo/re-nano/tree/v1.1.0). Install FFmpeg and pass the tracks in playback order.
 
 ```sh
 python tools/mp3_album.py Album 01.mp3 02.mp3 03.mp3
@@ -82,7 +82,7 @@ Copy the Album folder to the card and refresh the media library.
 
 > For the ECHO NANO only. Installing custom firmware can leave the player unusable. Back up your files and prepare the recovery image before updating.
 
-1. Extract **Re-Nano-1.0.0.zip** from the [release page](https://github.com/byrilo/re-nano/releases/tag/v1.0.0). Download the [official ECHO NANO V3.0.0 firmware](https://fiio.com/newsinfo/1154991.html) and place `NANOV300.IMG` next to `apply.py`.
+1. Extract **Re-Nano-1.1.0.zip** from the [release page](https://github.com/byrilo/re-nano/releases/tag/v1.1.0). Download the [official ECHO NANO V3.0.0 firmware](https://fiio.com/newsinfo/1154991.html) and place `NANOV300.IMG` next to `apply.py`.
 2. From that folder, run `py apply.py` on Windows or `python3 apply.py` on Linux and macOS. You need Python 3.8 or later. Wait for two lines starting with `OK`.
 3. Turn off the player, remove the microSD card and connect the player to your computer. Copy `NANOV300.IMG` from **Custom** to the root of the player's internal storage. Keep the filename unchanged.
 4. Safely eject the player, unplug USB and restart it. Wait for the update to finish. **About** shows the base version **7.2.0**.
@@ -90,7 +90,7 @@ Copy the Album folder to the card and refresh the media library.
 
 ## Recovery
 
-To return to stock firmware, repeat the installation using the file in **Recovery**. It contains the original FiiO 3.0.0 code with an updated image date. The player boots the newer image. Re:Nano 1.0.0 uses `20270103` and recovery uses `20270104`. To reinstall Re:Nano after recovery, [build an image with a later date](UPSTREAM.md#build-date).
+To return to stock firmware, repeat the installation using the file in **Recovery**. It contains the original FiiO 3.0.0 code with an updated image date. The player boots the newer image. Re:Nano 1.1.0 uses `20270111` and recovery uses `20270112`. To reinstall Re:Nano after recovery, [build an image with a later date](UPSTREAM.md#build-date).
 
 <details>
 <summary>Files on the microSD card</summary>
