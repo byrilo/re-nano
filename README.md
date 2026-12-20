@@ -1,4 +1,4 @@
-# Re:Nano
+# Re:Nano custom firmware for FiiO SNOWSKY ECHO NANO
 
 **English** | [Русский](README.ru.md)
 
@@ -6,21 +6,26 @@ Custom firmware for the **FiiO SNOWSKY ECHO NANO**, based on FiiO 3.0.0. Pick up
 
 [Download Re:Nano 1.0.0](https://github.com/byrilo/re-nano/releases/download/v1.0.0/Re-Nano-1.0.0.zip) · [Installation](#installation) · [Build from source](UPSTREAM.md) · [Recovery](#recovery)
 
+| ![Startup](docs/media/startup.gif) | ![Shutdown](docs/media/shutdown.gif) |
+| :---: | :---: |
+
+The startup animation on the left is in `main`. The shutdown animation on the right is a concept. Neither animation ships in v1.0.0.
+
 ## What changes compared with stock firmware?
 
-| Feature | How it works |
-| --- | --- |
-| Auto-resume | Turn the player off during playback and it resumes within a second of where you stopped. To start in silence, pause and wait three seconds before switching off. |
-| Shuffle | Shuffle from the main menu plays the whole card in random order. Shuffle inside a folder stays in that folder. Select a song in Folder Navigation to return to sequential playback. |
-| Daily Mix | The record icon opens a mix with no duplicate tracks. The player saves the queue and your place on the microSD card. |
-| Favorites | The player backs up your favorites to the card whenever the list is nonempty. You can restore them after a firmware update. |
-| Media library | Refreshes are faster. The player compares full names so albums, artists and genres that start with the same letters stay separate. |
-| Recent Albums | Albums appear newest first, sorted by folder creation date. |
-| Artists and Album Artists | Browse by individual track artist or by album artist. |
-| Gapless playback | Works with CUE, FLAC and some MP3 files. See the format requirements below. |
-| Unsupported files | The player skips them without a pop-up and stops after ten consecutive failures. |
-| Settings | Play mode and Folder Jumping Song survive firmware updates. |
-| Power saving | The CPU runs at a lower clock speed during playback and can sleep between events even with the screen on. |
+| Feature | Stock FiiO 3.0.0 | Re:Nano |
+| --- | --- | --- |
+| Auto-resume | Open Now Playing to resume. | Turn the player off during playback and it resumes within a second of where you stopped. To start in silence, pause and wait three seconds before switching off. |
+| Shuffle | Change the playback mode to shuffle. | Shuffle from the main menu plays the whole card in random order. Shuffle inside a folder stays in that folder. Select a song in Folder Navigation to return to sequential playback. |
+| Daily Mix | No automatic mix of favorites and random songs. | The record icon opens a mix with no duplicate tracks. The player saves the queue and your place on the microSD card. |
+| Favorites | No backup on the card. | The player backs up your favorites to the card whenever the list is nonempty. You can restore them after a firmware update. |
+| Media library | Groups names by their first four characters. | Refreshes are faster. The player compares full names so albums, artists and genres that start with the same letters stay separate. |
+| Recent Albums | No sorting by folder creation date. | Albums appear newest first, sorted by folder creation date. |
+| Artists and Album Artists | Artists groups tracks by album artist. | Browse by individual track artist or by album artist. |
+| Gapless playback | Playback pauses between tracks. | Works with CUE, FLAC and some MP3 files. See the format requirements below. |
+| Unsupported files | Displays an error message. | The player skips them without a pop-up and stops after ten consecutive failures. |
+| Settings | Updates reset playback settings. | Play mode and Folder Jumping Song survive firmware updates. |
+| Power saving | Higher CPU clock speeds during playback. | The CPU runs at a lower clock speed during playback and can sleep between events even with the screen on. |
 
 ## Controls
 
