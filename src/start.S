@@ -41,7 +41,10 @@ cfw_hook_dir:
     .type cfw_hook_file, %function
 cfw_hook_file:
     mov     r3, sl
-    b       cfw_file_record
+    mov     ip, sp
+    push    {ip, lr}           @ fifth argument: original walker frame
+    bl      cfw_file_record
+    pop     {r3, pc}
 
 @ u32 fread_orig(void *dst, u32 n, u32 h) - the stock file read (mod00
 @ 0x0305c4a2) while cfw_fread_hook has replaced its first instruction.

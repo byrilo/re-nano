@@ -96,7 +96,7 @@ _Static_assert(0x03093400 + FOLDER_MAX * 8 + WIN_SIZE + sizeof(struct walkbuf) <
 
 #define KWIN_SEC 2      /* key window: 2 sectors = 128 songs of one field */
 #define KWINS 2
-#define HWINS 4         /* hash windows: 1 sector = 128 songs of one field */
+#define HWINS 3         /* hash windows: 1 sector = 128 songs of one field */
 
 static struct {                                 /* sort: read caches */
     u8 kbuf[KWINS][KWIN_SEC * 512];
@@ -210,7 +210,7 @@ static u32 rd32(const u8 *p) { return rd16(p) | (u32)rd16(p + 2) << 16; }
  * On FAT that is the real short entry. On exFAT it is the raw File (0x85) entry
  * with the generated 8.3 name written over its CreateTimestamp, so re-read it.
  */
-static void folder_times(const u8 *sp, u32 *created, u32 *modified)
+static u32 entry_times(const u8 *sp, u32 *created, u32 *modified)
 {
     const u8 *e = sp + 0x5b8;
     *created = *modified = 0;
@@ -219,11 +219,14 @@ static void folder_times(const u8 *sp, u32 *created, u32 *modified)
         if (!fw_exfat_entry(raw, sp + 0x588, rd32(sp + 0x570) - 1) && raw[0] == 0x85) {
             *created = rd32(raw + 8);
             *modified = rd32(raw + 12);
+            return raw[20]; /* creation time in 10 ms units */
         }
     } else {
         *created = (u32)rd16(e + 0x10) << 16 | rd16(e + 0x0e);
         *modified = (u32)rd16(e + 0x18) << 16 | rd16(e + 0x16);
+        return e[13];
     }
+    return 0;
 }
 
 int cfw_dir_record(u8 *dst, u8 *src, int is_file, const u8 *sp)
@@ -232,7 +235,7 @@ int cfw_dir_record(u8 *dst, u8 *src, int is_file, const u8 *sp)
     const u8 *e = sp + 0x5b8;
     u32 cluster = (u32)rd16(e + 0x14) << 16 | rd16(e + 0x1a);
     u32 created, modified;
-    folder_times(sp, &created, &modified);
+    entry_times(sp, &created, &modified);
     u32 date = created >> 16 ? created : modified;
     if (date)
         st.folders_dated++;
@@ -268,7 +271,14 @@ static void compact_flush(void)
     }
 }
 
-static void compact_put(u32 recno, const u8 *rec, u32 date)
+enum { BY_TRACK, BY_NAME, BY_CARD, BY_DATE };
+
+static unsigned track_order(void)
+{
+    return (*(volatile u8 *)0x0300c3d1 >> 2) & 3;
+}
+
+static void compact_put(u32 recno, const u8 *rec, u32 date, const u8 *sp)
 {
     int ks = recno >> 6, hs = recno >> 7;
     if (ks != WALK->ksec || hs != WALK->hsec) {
@@ -300,6 +310,21 @@ static void compact_put(u32 recno, const u8 *rec, u32 date)
         }
         key[j] = 0x100 + (n ? n : (j ? 10000 : 1));
     }
+    key[2] = key[3] = 0;
+    if (track_order() == BY_DATE || (track_order() == BY_TRACK && key[1] == 0x100 + 10000)) {
+        u32 created, modified;
+        u32 fraction = entry_times(sp, &created, &modified);
+        /* Missing track numbers follow all numbered songs. A separate
+         * folder date still drives Recent Albums. Keep 10 ms resolution. */
+        if (!(created >> 16)) {
+            created = ~0u;
+            fraction = 255;
+        }
+        key[0] = 0x4000 + (created >> 24);
+        key[1] = 0x100 + ((created >> 12) & 4095);
+        key[2] = 0x100 + (created & 4095);
+        key[3] = 0x100 + fraction;
+    }
     WALK->dates[recno & 127] = date;
 }
 
@@ -308,7 +333,7 @@ static u16 track_artist[0x80];
 static int track_artist_set;
 
 /* recno = walker's song counter (r10) */
-int cfw_file_record(u8 *dst, u8 *src, int is_file, u32 recno)
+int cfw_file_record(u8 *dst, u8 *src, int is_file, u32 recno, const u8 *sp)
 {
     int r = mod39_mkrec(dst, src, is_file);
     /* cue tracks and untagged files: same as the stock artist */
@@ -325,7 +350,7 @@ int cfw_file_record(u8 *dst, u8 *src, int is_file, u32 recno)
     if (recno != st.songs)
         st.seq_err++;                       /* compact store needs consecutive recnos */
     st.songs = recno + 1;
-    compact_put(recno, dst, date);
+    compact_put(recno, dst, date, sp);
     st.us_hooks += now_us() - t;
     return r;
 }
@@ -473,7 +498,9 @@ int cfw_keyread(u32 dev, u32 addr, u32 len, void *out)
     if (len == 8 && SORT_AREA == 0 && compact_ok()) {
         u32 rel = addr - st.base * 0x200;
         u32 recno = rel >> 11;
-        int f = field_index(rel & 0x7ff);
+        /* Only song records use our packed keys. Directory records
+         * start beyond MAX_SONGS and must keep their actual names. */
+        int f = (rel & 0x7ff) == 0x300 ? 0 : field_index(rel & 0x7ff);
         if (f >= 0 && recno < st.songs) {
             u32 tag = (u32)f << 16 | recno >> 7;
             int w = 0;
@@ -579,17 +606,18 @@ static u32 natcmp(const u16 *a, const u16 *b, u32 n)
 u32 cfw_cmp(const u16 *a, const u16 *b)
 {
     st.cmp_calls++;
-    if (!SORT_AREA && SORT_FIELD == 0x14) {
-        unsigned mode = (*(volatile u8 *)0x0300c3d1 >> 2) & 3;
-        if (mode == 1) {
+    if (!SORT_AREA && (SORT_FIELD == 0x14 || SORT_FIELD == 0x300)
+        && a[4] < st.songs && b[4] < st.songs) {
+        unsigned mode = track_order();
+        if (mode == BY_NAME) {
             u32 addr = DB_BASE * 512 + 0x300;
             load_cmp(addr + a[4] * 0x800, 0);
             load_cmp(addr + b[4] * 0x800, 1);
             u32 order = natcmp(cmp_buf[0], cmp_buf[1], 128);
             if (order != 1) return order;
-        } else if (mode != 2 && compact_ok()) {
-            if (a[0] != b[0]) return a[0] > b[0] ? 2 : 0;
-            if (a[1] != b[1]) return a[1] > b[1] ? 2 : 0;
+        } else if (mode != BY_CARD && compact_ok()) {
+            for (unsigned i = 0; i < 4; i++)
+                if (a[i] != b[i]) return a[i] > b[i] ? 2 : 0;
         }
         /* Scan order is stable for missing and duplicate numbers, and
          * keeps CUE tracks sharing one filename in their original order. */

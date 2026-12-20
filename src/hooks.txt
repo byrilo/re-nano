@@ -20,5 +20,9 @@
 40 0307c52e bl   cfw_keyread                     # key read (grouped levels)
 40 0307c270 b    cfw_cmp                         # comparator FUN_0307c270
 
+# Folder Navigation: both phases of the indexed folder key loader.
+40 0307c606 bl   cfw_keyread
+40 0307c6a4 bl   cfw_keyread
+
 # tag reading: per-format timing; cfw_scan hooks the file read during the walk
 39 0307d9c6 bl   cfw_tags                        # FUN_03070444(h, rec, ext)
