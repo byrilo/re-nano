@@ -18,6 +18,8 @@ with zipfile.ZipFile("out/Re-Nano-dev.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for name in ("README.md", "README.ru.md", "LICENSE", "UPSTREAM.md", "tools/apply.py",
                  "tools/menu_stage.py", "tools/rknano_fw.py"):
         z.write(name, Path(name).name)
-    for asset in ("docs/media/startup.gif", "docs/media/shutdown.gif"):
+    for asset in ("docs/media/startup.gif", "docs/media/shutdown.gif",
+                  "docs/media/nano-cat.png", "docs/media/nano-cat.gif",
+                  "docs/media/nano-scene.png", "docs/media/nano-scene.gif"):
         z.write(asset)
     z.writestr("re-nano.patch", chr(10).join(lines) + chr(10))
