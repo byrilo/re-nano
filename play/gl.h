@@ -33,7 +33,7 @@
 #define AB_STATE     (*(volatile u8 *)0x03039694)         /* A-B repeat */
 #define PLAY_C130    (*(volatile u32 *)0x0300c130)        /* AudioStart / next-track set it to 2 */
 #define TICK_STAMP   (*(volatile u32 *)0x0300c12c)        /* ticks at the last track start */
-#define GL_SWITCH    (SETTINGS[0x241])                    /* Settings > Gapless Playback, 0 = enabled */
+#define GL_SWITCH    (SETTINGS[0x241] & 1u)                    /* Settings > Gapless Playback, 0 = enabled */
 
 #define FI16(o)      (*(volatile u16 *)(FI + (o)))
 #define FI32(o)      (*(volatile u32 *)(FI + (o)))

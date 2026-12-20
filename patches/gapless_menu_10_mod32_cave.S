@@ -15,6 +15,57 @@
 @ 0x0307b29e, called from 0x0307b490 (FUN_0307b308, entering node r5): stock
 @ there copies the current value index entry+0xc to the checked index +0x10.
 @ r4 = new level entry, r6 = 0x0300e8fc (menu state); r2 live, r0 free.
+#if GL_DAILY_MIX
+    @ Inverted flags at +0x241: bit 0 Gapless, bit 1 Auto Resume.
+    @ Older versions stored only 0/1, so resume defaults to enabled.
+    .equ AUTO_NODE, 0x84
+cave_get:
+    cmp     r5, #AUTO_NODE
+    beq     get_flag
+    cmp     r5, #GL_NODE
+    bne     displaced
+get_flag:
+    ldr     r0, =GL_SWITCH
+    ldrb    r0, [r0]
+    cmp     r5, #AUTO_NODE
+    it      eq
+    lsreq   r0, r0, #1
+    mvns    r0, r0
+    and     r0, r0, #1
+    strh    r0, [r4, #0xc]
+    movs    r0, #0xff
+    strh    r0, [r6, #4]
+displaced:
+    ldrh    r0, [r4, #0xc]
+    strh    r0, [r4, #0x10]
+    bx      lr
+
+    .org    0x28
+cave_set:
+    ldr.w   r2, [r8, #0x14]
+    ldrh    r2, [r2]
+    cmp     r2, #AUTO_NODE
+    beq     set_flag
+    cmp     r2, #GL_NODE
+    bne     stock
+set_flag:
+    ldr     r3, =GL_SWITCH
+    ldrb    r0, [r3]
+    cmp     r2, #AUTO_NODE
+    ite     eq
+    moveq   r2, #2
+    movne   r2, #1
+    cmp     r1, #0
+    ite     eq
+    orreq   r0, r2
+    bicne   r0, r2
+    strb    r0, [r3]
+    movs    r0, #0
+stock:
+    fb      leaf_handler
+    .ltorg
+    .org    0x6a
+#else
 cave_get:
     cmp     r5, #GL_NODE
     bne     1f
@@ -44,3 +95,4 @@ cave_set:
     strb    r2, [r3]
     movs    r0, #0              @ unknown leaf: the handler only runs its save / mark tail
 1:  fb      leaf_handler
+#endif

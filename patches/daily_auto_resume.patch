@@ -1,0 +1,10 @@
+# Music Settings, eighth row. Reuse unused connection status and stock leaves.
+langhdr:84:02:f0000700f8008600ffffffff0200f800f900ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+langhdr:f0:0e:0800
+langhdr:f0:1e:8400
+langhdr:86:0a:8400
+lang:84:*:u"Auto Resume"
+lang:84:ru:u"Автозапуск"
+# Preserve +0x241 on firmware date changes and accept values 0..3 at boot.
+1:0307aa3e:aff30080
+1:0307b19a:0328
