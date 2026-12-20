@@ -53,7 +53,9 @@ void gl_resume_service(void)
     u32 pos = TRACK ? TRACK[1] : 0, duration = TRACK ? TRACK[0] : 0;
     if (PLAY_STATE == 3) {
         if (!paused) { paused = 1; pause_at = now; }
-        if (now - pause_at < 50) return;
+        /* PowerOffDetec also pauses audio. Peek, never consume its events.
+         * The decoder may pause before the power manager posts them. */
+        if (now - pause_at < 300 || fw_msg_test(0x1b) || fw_msg_test(0x1d)) return;
         id = duration = 0;
     } else {
         paused = 0;
@@ -68,6 +70,8 @@ void gl_resume_service(void)
         for (unsigned i = 0; i < sizeof rec; ++i) ((u8 *)&rec)[i] = 0;
         rec.magic = 0x3252414e;
         rec.ordinal = id;
+        /* Leave a reason in the unused tail for diagnosing a failed restart. */
+        rec.padding[0] = id ? 1 : 2;
         rec.position = id ? pos : 0;
         rec.duration = duration;
         rec.mix = id && SESSION->active && FI16(0xf2) == 1;
@@ -87,6 +91,11 @@ int gl_resume_boot(void)
         id < 65535 && id == *(volatile u16 *)(SETTINGS + 0x66) &&
         saved && saved < rec.duration &&
         (rec.magic == 0x3252414e || (saved > rec.position ? saved - rec.position : rec.position - saved) <= 3000);
+    rec.padding[0] = match ? 3 : 4;
+    rec.padding[1] = id;
+    rec.padding[2] = *(volatile u16 *)(SETTINGS + 0x66);
+    rec.padding[3] = saved;
+    rec.padding[4] = SETTINGS[0x42] | ((u32)SETTINGS[0x6c] << 8);
     rec.ordinal = 0;
     if (!store(1) || read_ticket() != 1 || rec.ordinal || !match) return 0;
     if (mix && mix_restore(*(volatile u16 *)(SETTINGS + 0x30))) {

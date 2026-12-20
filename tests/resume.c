@@ -23,7 +23,8 @@ static struct {int active; Mix list;} session;
 #define fw_file_create(d,p) 0
 #define fw_file_close(h) ((void)0)
 #define fw_file_write(b,o,n,h) (fail?0:(memcpy(disk,b,n),size=n))
-static u32 TICKS, busy;
+static u32 TICKS, busy, power_event;
+#define fw_msg_test(n) (power_event == (n))
 #define gl_chain_busy() busy
 #include "../play/resume.c"
 static void start(void)
@@ -46,9 +47,24 @@ int main(void)
     start();
     PLAY_STATE=3;
     gl_resume_service();
-    TICKS+=51;
+    TICKS+=110;
     gl_resume_service();
-    assert(!gl_resume_boot());
+    assert(gl_resume_boot()); /* shutdown during a short automatic pause */
+    for (power_event=0x1b; power_event<=0x1d; power_event+=2) {
+        start();
+        PLAY_STATE=3;
+        gl_resume_service();
+        TICKS+=400;
+        gl_resume_service();
+        assert(gl_resume_boot());
+    }
+    power_event=0;
+    start();
+    PLAY_STATE=3;
+    gl_resume_service();
+    TICKS+=300;
+    gl_resume_service();
+    assert(!gl_resume_boot() && rec.padding[0]==2);
     start();
     SETTINGS[0x66]++;
     assert(!gl_resume_boot());
