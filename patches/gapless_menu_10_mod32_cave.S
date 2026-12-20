@@ -41,7 +41,7 @@ displaced:
     strh    r0, [r4, #0x10]
     bx      lr
 
-    .org    0x28
+    .org    0x2c
 cave_set:
     ldr.w   r2, [r8, #0x14]
     ldrh    r2, [r2]

@@ -3,7 +3,7 @@
 @ patch 32 0307b53c
 #include "fw.inc"
 #if GL_DAILY_MIX
-    fbl     0x0307b2c6
+    fbl     0x0307b2ca
 #else
     fbl     0x0307b2be
 #endif
