@@ -11,6 +11,8 @@ static void bitmap(int x, int y, const u8 *bits, int w, int h)
 
 static void line(int x, int y, int a, int b)
 {
+    if ((x < 0 && a < 0) || (x >= 128 && a >= 128) ||
+        (y < 0 && b < 0) || (y >= 32 && b >= 32)) return;
     int dx = x < a ? a-x : x-a, dy = y < b ? y-b : b-y;
     int err = dx+dy;
     for (;;) {
@@ -86,10 +88,12 @@ static void orbit(unsigned t, int beat)
 {
     stars(t);
     int radius = 8 + beat/6;
-    for (int j=0; j<64; j++) {
-        int x = radius*wave(j)/64, y = radius*wave(j+16)/64;
-        line(64+x,16+y,64+(radius+1)*wave(j)/64,16+(radius+1)*wave(j+16)/64);
-    }
+    for (int y=-radius; y<=radius; y++)
+        for (int x=-radius; x<=radius; x++) {
+            int d = x*x+y*y;
+            if (d <= radius*radius && d > (radius-2)*(radius-2))
+                dot(64+x,16+y);
+        }
     for (int i=0; i<128; i++) {
         int phase = i*23+t*(1+i%3);
         int x = (30+i%17)*wave(phase)/64;

@@ -82,19 +82,25 @@ static void advance(void)
     if (game.duck) game.duck--;
 }
 
-/* 3x5 uppercase glyphs, least significant bit at the top left. */
+/* 5x7 uppercase letters, one column per byte. */
 static void caption(int x, int y, const char *s)
 {
-    static const u16 font[] = {
-        0x5bea,0x3aeb,0x624e,0x3b6b,0x72cf,0x12cf,0x6b4e,0x5bed,
-        0x7497,0x2b24,0x5aed,0x7249,0x5bfd,0x5ffd,0x7b6f,0x12ef,
-        0x7f6f,0x5aeb,0x79cf,0x2497,0x7b6d,0x2b6d,0x5fed,0x5aad,
-        0x2495,0x72a7
+    static const u8 font[][5] = {
+        {126,9,9,9,126},{127,73,73,73,54},{62,65,65,65,34},
+        {127,65,65,34,28},{127,73,73,73,65},{127,9,9,9,1},
+        {62,65,73,73,122},{127,8,8,8,127},{0,65,127,65,0},
+        {32,64,65,63,1},{127,8,20,34,65},{127,64,64,64,64},
+        {127,2,12,2,127},{127,4,8,16,127},{62,65,65,65,62},
+        {127,9,9,9,6},{62,65,81,33,94},{127,9,25,41,70},
+        {70,73,73,73,49},{1,1,127,1,1},{63,64,64,64,63},
+        {31,32,64,32,31},{63,64,56,64,63},{99,20,8,20,99},
+        {3,4,120,4,3},{97,81,73,69,67}
     };
-    for (; *s; s++,x+=4)
+    for (; *s; s++,x+=6)
         if (*s != ' ')
-            for (int i=0; i<15; i++)
-                if (font[*s-'A'] & (1<<i)) dot(x+i%3,y+i/3);
+            for (int i=0; i<5; i++)
+                for (int j=0; j<7; j++)
+                    if (font[*s-'A'][i] & (1<<j)) dot(x+i,y+j);
 }
 
 static void draw_game(void)
@@ -109,10 +115,10 @@ static void draw_game(void)
     clear_screen();
     if (game.mode == LOST && reward_pending()) {
         static const char *const names[] = {"TUNNEL", "CITY", "ORBIT"};
-        caption(24,2,"VISUALIZER UNLOCKED");
+        caption(7,1,"VISUALIZER UNLOCKED");
         for (unsigned i=game.unlocked; i<earned(); i++)
-            caption(7+40*i,13,names[i]);
-        caption(24,24,"OK RETRY   HOLD EXIT");
+            caption(4+42*i,12,names[i]);
+        caption(7,14,"OK RETRY   HOLD EXIT");
         flush();
         return;
     }
