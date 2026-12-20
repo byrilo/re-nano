@@ -16,56 +16,48 @@
 @ there copies the current value index entry+0xc to the checked index +0x10.
 @ r4 = new level entry, r6 = 0x0300e8fc (menu state); r2 live, r0 free.
 #if GL_DAILY_MIX
-    @ Inverted flags at +0x241: bit 0 Gapless, bit 1 Auto Resume.
-    @ Older versions stored only 0/1, so resume defaults to enabled.
-    .equ AUTO_NODE, 0x84
-cave_get:
-    cmp     r5, #AUTO_NODE
-    beq     get_flag
-    cmp     r5, #GL_NODE
-    bne     displaced
-get_flag:
-    movw    r0, #:lower16:GL_SWITCH
-    movt    r0, #:upper16:GL_SWITCH
-    ldrb    r0, [r0]
-    cmp     r5, #AUTO_NODE
-    it      eq
-    lsreq   r0, r0, #1
-    mvns    r0, r0
-    and     r0, r0, #1
-    strh    r0, [r4, #0xc]
-    movs    r0, #0xff
-    strh    r0, [r6, #4]
-displaced:
-    ldrh    r0, [r4, #0xc]
-    strh    r0, [r4, #0x10]
-    bx      lr
-
-    .org    0x2c
-cave_set:
-    ldr.w   r2, [r8, #0x14]
-    ldrh    r2, [r2]
-    cmp     r2, #AUTO_NODE
-    beq     set_flag
-    cmp     r2, #GL_NODE
-    bne     stock
-set_flag:
-    movw    r3, #:lower16:GL_SWITCH
-    movt    r3, #:upper16:GL_SWITCH
-    ldrb    r0, [r3]
-    cmp     r2, #AUTO_NODE
-    ite     eq
-    moveq   r2, #2
-    movne   r2, #1
-    cmp     r1, #0
-    ite     eq
-    orreq   r0, r2
-    bicne   r0, r2
-    strb    r0, [r3]
-    movs    r0, #0
-stock:
-    fb      leaf_handler
-    .org    0x6a
+#include "play_syms.inc"
+    push {r1-r3,lr}
+    cmp r5, #0x84
+    blo 1f
+    cmp r5, #0x89
+    bhi 1f
+    bl ensure
+    mov r0, r5
+    mov r1, r4
+    mov r2, r6
+    fbl gl_option_get
+1:  pop {r1-r3,lr}
+    ldrh r0, [r4,#12]
+    strh r0, [r4,#16]
+    bx lr
+    .org 0x24
+    ldr.w r2, [r8,#20]
+    ldrh r2, [r2]
+    cmp r2, #0x84
+    blo 1f
+    cmp r2, #0x89
+    bhi 1f
+    push {r1,lr}
+    fbl gl_option_set
+    pop {r1,lr}
+1:  fb leaf_handler
+ensure:
+    movw r0, #:lower16:gl_magic
+    movt r0, #:upper16:gl_magic
+    ldr r0, [r0]
+    movw r1, #0x4c47
+    movt r1, #0x3533
+    cmp r0,r1
+    it eq
+    bxeq lr
+    push {r4,lr}
+    movs r0,#PLAY_MODULE
+    movs r1,#5
+    fbl load_module
+    fbl gl_init
+    pop {r4,pc}
+    .org 0x6a
 #else
 cave_get:
     cmp     r5, #GL_NODE

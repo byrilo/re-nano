@@ -1,10 +1,30 @@
 # Music Settings, eighth row. Reuse unused connection status and stock leaves.
 langhdr:84:02:f0000700f8008600ffffffff0200f800f900ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-langhdr:f0:0e:0800
-langhdr:f0:1e:8400
+langhdr:f0:0e:0a00
+langhdr:f0:1e:840088008900
 langhdr:86:0a:8400
 lang:84:*:u"Auto Resume"
 lang:84:ru:u"Автозапуск"
-# Preserve +0x241 on firmware date changes and accept values 0..3 at boot.
+# Preserve +0x241 on firmware date changes and restore all packed flags at boot.
 1:0307aa3e:aff30080
-1:0307b19a:0328
+1:0307b19a:ff28
+langhdr:88:02:f00008008c0084008900ffff04008c008d008e008f00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+langhdr:89:02:f000090090008800ffffffff0300900091009200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+lang:88:*:u"Visualizer"
+lang:88:ru:u"Визуализатор"
+lang:89:*:u"Album Order"
+lang:89:ru:u"Порядок альбома"
+lang:8c:*:u"Cat"
+lang:8c:ru:u"Кот"
+lang:8d:*:u"Tunnel (25)"
+lang:8d:ru:u"Туннель (25)"
+lang:8e:*:u"City (50)"
+lang:8e:ru:u"Город (50)"
+lang:8f:*:u"Orbit (100)"
+lang:8f:ru:u"Орбита (100)"
+lang:90:*:u"Disc / Track"
+lang:90:ru:u"Диск / Трек"
+lang:91:*:u"File Name"
+lang:91:ru:u"Имя файла"
+lang:92:*:u"Card Order"
+lang:92:ru:u"Как на карте"
