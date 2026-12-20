@@ -29,6 +29,8 @@ The startup animation on the left is in `main`. The shutdown animation on the ri
 
 ## Controls
 
+**Nano Cat (development builds).** Select the cat in the main menu. Press Next to jump over chimneys and Previous to duck under birds. Press OK to pause, resume or retry. Hold OK to exit. The music visualizer has a separate cat animation.
+
 **Auto Resume (development builds).** Under **Settings → Music Settings → Auto Resume**, choose **Disabled** to start at the main menu. The default is **Enabled**. The setting survives updates to builds that support it. Version 1.0.0 does not have this switch.
 
 **Shuffle an album.** Open a music folder. The first track is already selected. Tap Previous to highlight Shuffle, then press Confirm. Tap Next to return to the first track.
