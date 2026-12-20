@@ -61,6 +61,10 @@ help:
 check:
 	$(FWTOOL) check $(FW)
 
+.PHONY: package
+package: build
+	$(PY) tools/package.py $(filter-out out/gen/menu_stage.patch,$(PATCHES) $(GEN) $(BLOB) $(PLAY))
+
 build: check $(PATCHES) $(GEN) $(BLOB) $(PLAY)
 	@mkdir -p $(dir $(OUT))
 	$(FWTOOL) patch $(FW) $(OUT) --date $(DATE) $(addprefix @,$(PATCHES) $(GEN) $(BLOB) $(PLAY))
