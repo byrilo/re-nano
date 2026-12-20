@@ -1,4 +1,6 @@
-# FiiO Echo Nano custom firmware
+# Re:Nano | Build and recovery
+
+Adapted from [Marek Pleskac’s original guide](https://github.com/maaraneasi/nanitecfw/tree/e16fe09). The feature notes below cover the base firmware. See [Re:Nano](README.md) for additional features, including MP3 transitions.
 
 Not affiliated with or endorsed by FiiO. FiiO and Echo Nano are trademarks of their owners.
 
@@ -17,8 +19,7 @@ image yourself and build the custom image on your computer.
 
 7.x is a port of the 6.0.x patches (written for V1.7.0) to FiiO's V3.0.0,
 tested on device. 7.2.0 adds gapless playback, which is **experimental**: see
-[Gapless playback](#gapless-playback-experimental). For V1.7.0 use the
-`1.7.0_compatible` tag (no gapless).
+[Gapless playback](#gapless-playback-experimental). Re:Nano only supports V3.0.0.
 
 | Feature |
 |---|
@@ -80,20 +81,19 @@ what to type. Steps 1-3 are needed only once.
 ### 1. Download this project
 
 On the GitHub page, click the green **Code** button, then **Download ZIP**, and
-unzip it. You get a folder called `nanitecfw-main`. (If you use git:
-`git clone https://github.com/maaraneasi/nanitecfw.git`.)
+unzip it. You get a folder called `re-nano-main`. (If you use git:
+`git clone https://github.com/byrilo/re-nano.git`.)
 
 ### 2. Download the official firmware
 
 Download the official **Echo Nano V3.0.0** firmware from FiiO's website. If it
 comes as a ZIP file, unzip it. Copy the file `NANOV300.IMG` into the
-`nanitecfw-main` folder, next to the file called `Makefile`.
+`re-nano-main` folder, next to the file called `Makefile`.
 
 It must be exactly this file. The build checks it and refuses any other file
 (SHA-256 `5970e2653fc098c6e85601f1a5701140fe9c23c2e58a2d022af749c86e342780`).
 Other firmware versions are **not** supported: the patches are written for the
-exact code addresses of V3.0.0. For V1.7.0, use the `1.7.0_compatible` tag of
-this project.
+exact code addresses of V3.0.0.
 
 ### 3. Install the build tools
 
@@ -130,8 +130,8 @@ this project.
 ### 4. Open a terminal in the project folder
 
 - **macOS**: open Terminal, type `cd` followed by a space, drag the
-  `nanitecfw-main` folder from Finder onto the Terminal window, and press Enter.
-- **Windows**: open the `nanitecfw-main` folder in File Explorer, click the
+  `re-nano-main` folder from Finder onto the Terminal window, and press Enter.
+- **Windows**: open the `re-nano-main` folder in File Explorer, click the
   address bar, type `wsl` and press Enter.
 - **Linux**: right-click inside the folder in your file manager and choose
   **Open in Terminal**.
@@ -142,7 +142,7 @@ Type this and press Enter:
 
 | macOS | Windows / Linux |
 |---|---|
-| `gmake` | `make` |
+| `gmake DAILY_MIX=1 GAPLOG=4 DATE=20270103` | `make DAILY_MIX=1 GAPLOG=4 DATE=20270103` |
 
 The build prints many lines. It worked if the last two lines are:
 
@@ -193,10 +193,10 @@ To go back to the official firmware, build the stock code with a newer date and
 flash it the same way:
 
 ```sh
-make recovery                        # dated 20261202
+make recovery DATE=20270104
 ```
 
-The default date is one day after the default build. If you flashed custom
+The example uses a date one day after Re:Nano 1.0.0. If you flashed custom
 builds with later dates, pass a newer one: `make recovery DATE=...`.
 
 This writes `out/recovery/NANOV300.IMG`: FiiO's unmodified code with only the

@@ -54,7 +54,7 @@ static int write_slot(unsigned i, int existing)
 }
 
 /* Read the same All Songs permutation as mod40, followed by the title,
- * artist and album columns written by the Nanite library scanner. */
+ * artist and album columns written by the library scanner. */
 static int library_id(unsigned songs, u32 *out)
 {
     static const u32 columns[] = {0x52000, SEC_HASHES + 64, SEC_HASHES + 128, SEC_HASHES + 192};
