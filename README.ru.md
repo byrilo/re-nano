@@ -85,4 +85,8 @@ python tools/mp3_album.py Album 01.mp3 02.mp3 03.mp3
 
 </details>
 
-[Известные ограничения](UPSTREAM.md#known-issues) · [Оригинал от Marek Pleskac](https://github.com/maaraneasi/nanitecfw/tree/e16fe09) · [Лицензия MIT](LICENSE)
+## Благодарность
+
+Спасибо Мареку Плескачу (Marek Pleskac) за [оригинальные патчи прошивки](https://github.com/maaraneasi/nanitecfw/tree/e16fe09) и инструменты сборки, на которых основан Re:Nano.
+
+[Известные ограничения](UPSTREAM.md#known-issues) · [Лицензия MIT](LICENSE)

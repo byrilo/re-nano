@@ -85,4 +85,8 @@ To return to stock firmware, repeat the installation using the file in **Recover
 
 </details>
 
-[Known issues](UPSTREAM.md#known-issues) · [Original project by Marek Pleskac](https://github.com/maaraneasi/nanitecfw/tree/e16fe09) · [MIT license](LICENSE)
+## Acknowledgments
+
+Thanks to Marek Pleskac for [the original firmware patches](https://github.com/maaraneasi/nanitecfw/tree/e16fe09) and the build tools that Re:Nano uses.
+
+[Known issues](UPSTREAM.md#known-issues) · [MIT license](LICENSE)
