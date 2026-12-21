@@ -1,19 +1,20 @@
+# Keep 0x88 and 0x89 reserved for Artists and Album Artists.
 # Music Settings, eighth row. Reuse unused connection status and stock leaves.
 langhdr:84:02:f0000700f8008600ffffffff0200f800f900ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 langhdr:f0:0e:0a00
-langhdr:f0:1e:840088008900
+langhdr:f0:1e:840094009500
 langhdr:86:0a:8400
 lang:84:*:u"Auto Resume"
 lang:84:ru:u"Автозапуск"
 # Preserve +0x241 on firmware date changes and restore all packed flags at boot.
 1:0307aa3e:aff30080
 1:0307b19a:ff28
-langhdr:88:02:f00008008c0084008900ffff04008c008d008e008f00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-langhdr:89:02:f000090090008800ffffffff04009000910092009300ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-lang:88:*:u"Visualizer"
-lang:88:ru:u"Визуализатор"
-lang:89:*:u"Track Order"
-lang:89:ru:u"Порядок треков"
+langhdr:94:02:f00008008c0084009500ffff04008c008d008e008f00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+langhdr:95:02:f000090090009400ffffffff04009000910092009300ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+lang:94:*:u"Visualizer"
+lang:94:ru:u"Визуализатор"
+lang:95:*:u"Track Order"
+lang:95:ru:u"Порядок треков"
 lang:8c:*:u"Cat"
 lang:8c:ru:u"Кот"
 lang:8d:*:u"Tunnel (25)"

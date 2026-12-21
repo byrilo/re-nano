@@ -20,7 +20,7 @@
     push {r1-r3,lr}
     cmp r5, #0x84
     blo 1f
-    cmp r5, #0x89
+    cmp r5, #0x95
     bhi 1f
     bl ensure
     mov r0, r5
@@ -36,7 +36,7 @@
     ldrh r2, [r2]
     cmp r2, #0x84
     blo 1f
-    cmp r2, #0x89
+    cmp r2, #0x95
     bhi 1f
     push {r1,lr}
     fbl gl_option_set

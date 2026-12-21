@@ -13,7 +13,15 @@ for lang, name in enumerate(fw.LANGS):
     menu = im.lang_text(lang, 0xf0) - 58
     node = im.lang_text(lang, 0x84) - 58
     assert struct.unpack_from('<H', im.d, menu + 14)[0] == 10
-    assert struct.unpack_from('<HH', im.d, menu + 28) == (0x86, 0x84)
+    assert struct.unpack_from('<4H', im.d, menu + 28) == (0x86, 0x84, 0x94, 0x95)
+    for sid, prev, nxt in [(0x94,0x84,0x95),(0x95,0x94,0xffff)]:
+        slot = im.lang_text(lang,sid)
+        assert struct.unpack_from('<HH', im.d, slot-50) == (prev,nxt)
+    labels = [im.d[im.lang_text(lang,sid):im.lang_text(lang,sid)+200].decode('utf-16le').split(chr(0))[0]
+              for sid in (0x88,0x89,0x94,0x95)]
+    assert len(set(labels)) == 4, (name,labels)
+    if name == 'en':
+        assert labels == ['Artists','Album Artists','Visualizer','Track Order']
     assert struct.unpack_from('<HHH', im.d, node + 14) == (2, 0xf8, 0xf9)
     title = im.d[node+58:node+258].decode('utf-16le').split(chr(0))[0]
     assert title == ('Автозапуск' if name == 'ru' else 'Auto Resume'), (name, title)
@@ -61,7 +69,7 @@ for flags in range(256):
             assert cpu.mem_read(switch, 1)[0] == (flags & ~mask if choice else flags | mask)
             assert cpu.reg_read(UC_ARM_REG_R0) == (0 if mask else 0xf8+choice)
 
-    for node, shift, maximum in [(0x88,4,flags>>6),(0x89,2,3)]:
+    for node, shift, maximum in [(0x94,4,flags>>6),(0x95,2,3)]:
         cpu.reg_write(UC_ARM_REG_R5,node)
         cpu.mem_write(header,struct.pack('<H',node))
         cpu.mem_write(switch,bytes([flags]))
@@ -71,7 +79,7 @@ for flags in range(256):
         for choice in range(4):
             cpu.mem_write(switch,bytes([flags]))
             cpu.reg_write(UC_ARM_REG_R1,choice)
-            cpu.reg_write(UC_ARM_REG_R0,0x8c+choice)
+            cpu.reg_write(UC_ARM_REG_R0,(0x8c if node == 0x94 else 0x90)+choice)
             run(0x307b53c,0x307d090)
             assert cpu.mem_read(switch,1)[0] == (((flags & ~(3<<shift)) | (choice<<shift)) if choice<=maximum else flags)
 overlay(1)
