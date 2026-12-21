@@ -18,7 +18,9 @@ with zipfile.ZipFile("out/Re-Nano-dev.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for name in ("README.md", "README.ru.md", "LICENSE", "UPSTREAM.md", "tools/apply.py",
                  "tools/menu_stage.py", "tools/rknano_fw.py"):
         z.write(name, Path(name).name)
-    for asset in ("docs/media/idle-preview.png", "docs/media/idle-cat.gif",
+    for asset in ("docs/nano/header.png", "docs/nano/install.png",
+                  "docs/nano/mix.png", "docs/nano/recovery.png",
+                  "docs/media/idle-preview.png", "docs/media/idle-cat.gif",
                   "docs/media/cat.png", "docs/media/tunnel.png",
                   "docs/media/city.png", "docs/media/orbit.png",
                   "docs/media/startup.gif", "docs/media/shutdown.gif",
