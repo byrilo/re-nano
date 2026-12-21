@@ -22,7 +22,7 @@ int gl_idle(void)
         }
         return 0;
     }
-    unsigned frame = ((elapsed - 500) / 10) % 80;
+    unsigned frame = idle_tick[((elapsed - 500) / 10) % 40];
     if (shown == frame + 1) return 1;
     if (!shown)
         for (unsigned i = 0; i < sizeof previous; i++) previous[i] = SCREEN[i];

@@ -3,7 +3,7 @@ from pathlib import Path
 import struct
 import sys
 from PIL import Image, ImageSequence
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE
 from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_SP, UC_ARM_REG_R7
 sys.path.insert(0,'tools')
 import rknano_fw as fw
@@ -34,6 +34,9 @@ def draw(t,active):
         assert cpu.reg_read(UC_ARM_REG_R7)==0x300c190
     return cpu.mem_read(0x3007790,640)
 
+flushes=[]
+cpu.hook_add(UC_HOOK_CODE,lambda c,pc,size,data: flushes.append(pc),
+             begin=0x30653f8,end=0x30653f8)
 original=bytes([0x42])*640
 cpu.mem_write(0x3007790,original)
 word(0x300c804,100)
@@ -43,16 +46,20 @@ assert draw(800,False)==original
 cpu.mem_write(0x300c3d8,bytes([0xa5]))
 assert draw(599,False)==original
 i=0
+previous=None
+changes=0
 for f in ImageSequence.Iterator(Image.open('docs/media/idle-cat.gif')):
     pixels=f.convert('1')
     expected=bytes(sum((pixels.getpixel((x,y+j))>0)<<j for j in range(8))
                    for x in range(128) for y in range(0,32,8))
     for _ in range(f.info['duration']//100):
+        changes += expected != previous
+        previous = expected
         raw=draw(600+10*i,True)
         assert bytes(v for j,v in enumerate(raw) if j%5!=4)==expected,i
         assert raw[4::5]==original[4::5]
         i+=1
-assert i==80
+assert i==80 and len(flushes)==changes, (i,len(flushes))
 word(0x300c804,1400)
 assert draw(1400,False)==original
 cpu.mem_write(0x306ba00,bytes.fromhex('01207047'))
