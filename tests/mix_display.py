@@ -42,8 +42,8 @@ for count,pos in [(15,2),(100,99),(1,0)]:
     cpu.mem_write(screen,bytes([255])*640)
     run(0x307ce94,0x307ce98,43,1000)
     frame=cpu.mem_read(screen,640)
-    assert all(v==255 for i,v in enumerate(frame) if i%5!=3 or not 40<=i//5<104)
-    row=frame[3::5][40:104]
+    assert all(v==255 for i,v in enumerate(frame) if i%5!=3 or not 40<=i//5<86)
+    row=frame[3::5][40:86]
     assert all(v<64 for v in row)
     if count==15:
         assert bytes([42,42,62,0,48,8,6,0,36,62,32,0,46,42,58]) in row

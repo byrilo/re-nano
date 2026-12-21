@@ -5,7 +5,7 @@
 int gl_mix_active(void);
 
 /* Stock digits occupy the status strip between the time and mode icons.
- * Five-bit columns, top pixel first. Even DAILY MIX 100/100 fits in 64 px. */
+ * Five-bit columns, top pixel first. Reserve columns 86 onward for the heart and mode icons. */
 static const u8 digit[10][3] = {
     {31,17,31},{18,31,16},{29,21,23},{21,21,31},{7,4,31},
     {23,21,29},{31,21,29},{1,1,31},{31,21,31},{23,21,31}
@@ -26,17 +26,16 @@ void gl_mix_counter(unsigned index, unsigned total)
         return;
     }
     static const u8 title[] = {
-        31,17,14,0, 30,5,30,0, 17,31,17,0, 31,16,16,0, 3,28,3,0,0,
         31,2,4,2,31,0, 17,31,17,0, 27,4,27,0,0
     };
-    u8 line[64];
+    u8 line[46];
     unsigned w = sizeof title;
     __builtin_memcpy(line,title,w);
     w += number(line+w,SESSION->list.pos+1);
     line[w++]=24; line[w++]=4; line[w++]=3; line[w++]=0;
     w += number(line+w,SESSION->list.count);
-    unsigned left=(64-w)/2;
-    for (unsigned x=0;x<64;x++)
+    unsigned left=(46-w)/2;
+    for (unsigned x=0;x<46;x++)
         SCREEN[(40+x)*5+3] = x-left < w ? line[x-left]<<1 : 0;
 }
 
