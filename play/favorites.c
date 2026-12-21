@@ -28,6 +28,8 @@ typedef struct {
     Native native;
     u16 order[MAX_SONGS];
     Pair key;
+    /* One-based links leave zero as the end of a bucket. */
+    u16 head[512], next[500];
 } Work;
 _Static_assert(sizeof(Native) == 4096 && sizeof(Work) <= GL_STASH_MAX, "favorites memory");
 #define W ((Work *)GL_STASH)
@@ -43,17 +45,32 @@ static int read_live(void)
     return LIVE->magic == 0x55aa55aa && LIVE->count <= 500 && LIVE->count == FAV_COUNT;
 }
 
+static unsigned bucket(Pair p)
+{
+    return ((p.dir * 2654435761u) ^ (p.index * 2246822519u)) >> 23;
+}
+
 static int match(unsigned songs, volatile u8 *flags)
 {
     if (fw_read(DEV_DB, (DB_BASE + 0x52000) * 512u, songs * 2, W->order)) return 0;
+    if (LIVE->count) {
+        for (unsigned i = 0; i < 512; ++i) W->head[i] = 0;
+        for (unsigned j = 0; j < LIVE->count; ++j) {
+            unsigned h = bucket(LIVE->item[j]);
+            W->next[j] = W->head[h];
+            W->head[h] = j + 1;
+        }
+    }
     for (unsigned i = 0; i < songs; ++i) {
         if (W->order[i] >= songs) return 0;
         flags[i] = 0;
         if (!LIVE->count) continue;
         if (!(i & 31)) fw_wdt();
         if (fw_read(DEV_DB, DB_BASE * 512u + W->order[i] * 2048u, 8, &W->key)) return 0;
-        for (unsigned j = 0; j < LIVE->count; ++j) {
-            const Pair *p = LIVE->item + j;
+        for (unsigned link = W->head[bucket(W->key)]; link; link = W->next[link-1]) {
+            /* Each link must point to an earlier entry. */
+            if (link > 500 || W->next[link-1] >= link) return 0;
+            const Pair *p = &LIVE->item[link-1];
             if (p->dir == W->key.dir && p->index == W->key.index && p->index) {
                 flags[i] = 1;
                 break;
@@ -139,6 +156,8 @@ static int latest(int status[2])
     status[1] = read_backup(1);
     if (status[1] == VALID && (status[0] != VALID || (int32_t)(B->generation - a) > 0))
         return 1;
+    /* A missing second file never touched the first buffer. */
+    if (status[0] == VALID && status[1] == MISSING) return 0;
     if (status[0] == VALID) return read_backup(0) == VALID ? 0 : -2;
     return -1;
 }

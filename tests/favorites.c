@@ -58,6 +58,17 @@ static int fw_read(unsigned dev, unsigned addr, unsigned n, void *p)
 {
     assert(dev == 1);
     ++calls;
+    if (n == 2*MAX_SONGS) {
+        for (unsigned i=0; i<MAX_SONGS; ++i) ((u16 *)p)[i] = MAX_SONGS-1-i;
+        return 0;
+    }
+    if (session.songs == MAX_SONGS) {
+        unsigned id = addr / 2048;
+        assert(n == 8 && id < MAX_SONGS);
+        ((u32 *)p)[0] = id / 32;
+        ((u32 *)p)[1] = 1 + id % 32;
+        return 0;
+    }
     if (addr == 0x52000 * 512u) {
         u16 order[] = {2, 0, 1};
         assert(n == sizeof order);
@@ -129,4 +140,18 @@ int main(void)
     src->count = FAV_COUNT = 0;
     card[0][22] ^= 1;
     assert(!favorites_restore(3) && saves == 2);
+
+    /* Full card, reversed display order, 500 favorites sharing buckets. */
+    static u8 all[MAX_SONGS];
+    session.songs = MAX_SONGS;
+    src->count = FAV_COUNT = 500;
+    for (unsigned i=0; i<500; ++i) {
+        unsigned id = i*16;
+        src->item[i] = (Pair){id/32, 1 + id%32};
+    }
+    assert(favorites_load(MAX_SONGS,all));
+    for (unsigned i=0; i<MAX_SONGS; ++i) {
+        unsigned id = MAX_SONGS-1-i;
+        assert(all[i] == (id < 8000 && id%16 == 0));
+    }
 }
