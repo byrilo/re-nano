@@ -2,11 +2,11 @@
 
 **English** | [Русский](README.ru.md)
 
-I made **Re:Nano** for my **FiiO SNOWSKY ECHO NANO**. I wanted to turn it on and hear the rest of the song, shuffle one album at a time and keep my favorites after an update. The cat came later.
+Re:Nano is custom firmware for the FiiO SNOWSKY ECHO NANO.
 
 **[Download 1.3.0](https://github.com/byrilo/re-nano/releases/download/v1.3.0/Re-Nano-1.3.0.zip)** · [Install](#installation) · [Daily Mix](#daily-mix) · [Nano Cat](#nano-cat) · [Recovery](#recovery)
 
-The ZIP contains a patcher. You’ll need the official **FiiO 3.0.0** image. Version 3.1.0 won’t work as input.
+The download is a patcher. It needs the original 3.0.0 image and won’t accept 3.1.0.
 
 ## Installation
 
@@ -15,18 +15,18 @@ The ZIP contains a patcher. You’ll need the official **FiiO 3.0.0** image. Ver
 > For the ECHO NANO only. Installing custom firmware can leave the player unusable. Back up your files and prepare the recovery image before updating.
 
 1. Extract the ZIP. Put [FiiO’s 3.0.0 image](https://fiio.com/newsinfo/1154991.html) next to `apply.py`. Keep the name `NANOV300.IMG`.
-2. Run `py apply.py` on Windows or `python3 apply.py` on Linux or macOS. Use Python 3.8 or newer. Wait for **OK** next to both **Custom** and **Recovery**.
-3. Turn the player off, remove the microSD card and connect USB. Copy **Custom/NANOV300.IMG** to the root of the player’s internal storage.
-4. Eject the player safely, unplug it and restart. Wait for the update to finish. **About** shows **7.2.0**.
-5. Put the card back in and run **Media Library → Media Library Refresh**.
+2. Run `py apply.py` on Windows or `python3 apply.py` on Linux or macOS. Use Python 3.8 or newer. Wait for OK next to both Custom and Recovery.
+3. Turn the player off, remove the microSD card and connect USB. Copy Custom/NANOV300.IMG to the root of the player’s internal storage.
+4. Eject the player safely, unplug it and restart. Wait for the update to finish. About shows 7.2.0.
+5. Put the card back in and run Media Library → Media Library Refresh.
 
 ## Listening
 
-**Auto Resume** picks up where you stopped. To start in silence next time, pause for three seconds before powering off. To always start at the menu, turn off **Music Settings → Auto Resume**.
+If you turn the player off during a song, it resumes from the same spot when you turn it back on. To skip auto-resume once, pause and wait three seconds before switching off. To disable it, go to Music Settings → Auto Resume.
 
-**Shuffle** in the main menu covers the whole card. For one album, open its folder, press Previous on the first track and confirm **Shuffle**. Pick a track in the file browser to play in order again.
+Shuffle in the main menu plays songs from the whole card. To shuffle just one album, open its folder, press Previous on the first track and select Shuffle. Selecting a track in the file browser restores the normal order.
 
-**Idle Cat** is off by default. Enable it in **Music Settings → Idle Cat**. After five seconds on Now Playing, Nano peeks over the edge. Press a button to hide him. The usual screen timeout still applies.
+Music Settings → Idle Cat turns on the screensaver. The cat appears after five seconds without input on Now Playing. Any button dismisses it. The screen still turns off at the usual time.
 
 <p align="center"><img src="docs/media/idle-cat.gif" width="384" alt="Nano"></p>
 
@@ -34,35 +34,35 @@ The ZIP contains a patcher. You’ll need the official **FiiO 3.0.0** image. Ver
 
 <img align="right" src="docs/nano/mix.png" width="104" alt="Nano with a record">
 
-Open the record icon for **25 favorites and 25 random songs**, shuffled together without repeats. Hearts mark favorites. If one group runs short, the other fills the gaps. A smaller library plays in full.
+Select the record in the main menu. By default, Daily Mix shuffles 25 favorites with 25 other songs picked at random. A heart marks each favorite. If you have no favorites, all 50 songs are random. A song can only appear once, so smaller libraries get shorter mixes.
 
-The queue and your place are saved on the card. **MIX 3/15** means track three of fifteen. Back returns to that track.
+The player saves the queue and your position on the card. Press Back during playback to return to the current song in the list.
 
-With the first track selected, tap Previous to expand **New / Settings**.
+To make a new mix, hold Next in the list. For more options, highlight the first track and press Previous to open New / Settings.
 
-- **New Mix** creates a fresh mix. You can also hold Next while browsing the list.
-- **Mix Settings** lets you choose 1 to 100 tracks and how many should be favorites. Press Confirm, adjust the number with Previous or Next, press Confirm again, then choose **Save & Mix**.
-- **Restore Favs** restores your favorites if the list is empty and the library order is unchanged. Confirm twice.
+In Mix Settings, choose the length (1–100 tracks) and how many favorites to include. Press OK to edit a number, adjust it with Previous or Next, then press OK again. Choose Save & Mix to apply the changes.
+
+If your favorites disappeared after an update, choose Restore Favs and confirm twice. This works only if the list is empty and the library order hasn’t changed.
 
 ## Library and audio
 
-Re:Nano compares full names when scanning, so similar names stay separate. Browse by track artist or album artist. Recent Albums uses folder creation dates, newest first.
+The library compares full album names, so albums that share the first four letters stay separate. You can browse by track artist or album artist. Recent Albums lists the newest folders first.
 
 <details>
 <summary>Track order and numbered filenames</summary>
 
-**Track order.** Open **Music Settings → Track Order**. The default, **Track No. / Date**, sorts tagged tracks by disc and track number first. For unnumbered tracks, the player checks filename prefixes, then file creation time on the card, oldest first. Ties keep card order.
+Open Music Settings → Track Order. The default, Track No. / Date, sorts tagged tracks by disc and track number first. For unnumbered tracks, the player checks filename prefixes, then file creation time on the card, oldest first. Ties keep card order.
 
 Prefixes such as `01.` and `02 -` count when most files in the folder have consecutive numbers starting at 1, with no gaps or duplicates, up to 99. You can also choose File Name, Card Order or Date Added.
 
-**Check your selection after upgrading.** The player keeps your previous setting. After changing it, run **Media Library → Media Library Refresh**. On FAT32, this order also applies in File Browser.
+The player keeps your previous setting after an update. After changing the order, run Media Library → Media Library Refresh. On FAT32 cards the file browser uses this order too.
 
 </details>
 
 <details>
 <summary>Gapless playback · CUE, FLAC and MP3</summary>
 
-Turn on **Settings → Music Settings → Gapless Playback**. This feature is experimental.
+Turn on Settings → Music Settings → Gapless Playback. This feature is experimental.
 
 | Format | Requirements |
 | --- | --- |
@@ -100,13 +100,13 @@ Copy the Album folder to the card and refresh the media library.
 
 ## Nano Cat
 
-**Nano Cat.** Select the cat in the main menu. Press Next to jump over chimneys and Previous to duck under birds. Press OK to pause, resume or retry. Hold OK to exit.
+Select the cat in the main menu. Next jumps over a chimney. Previous ducks under a bird. Press OK to pause or resume, or to try again after a crash. Hold OK to exit.
 
 <p align="center"><img src="docs/media/nano-cat.gif" width="384" alt="Nano Cat"></p>
 
 ### How to unlock the visualizers
 
-Reach the score in **one Nano Cat run**. The game announces new scenes when the run ends. Choose one in **Music Settings → Visualizer**. Resetting settings clears unlocks.
+Points only count within a single run. When the game ends, it tells you which scenes you unlocked. Pick one in Music Settings → Visualizer. Resetting the player settings locks the extra scenes again.
 
 | Cat · available from the start | Tunnel · 25 points |
 | :---: | :---: |
@@ -114,13 +114,13 @@ Reach the score in **one Nano Cat run**. The game announces new scenes when the 
 | **City · 50 points** | **Orbit · 100 points** |
 | ![City](docs/media/city.png) | ![Orbit](docs/media/orbit.png) |
 
-**Music visualizer.** From Now Playing, double-press Next to show the progress bar. Double-press Next again to see the selected scene.
+On Now Playing, double-press Next to see the progress bar. Double-press it again to see the visualizer.
 
 ## Recovery
 
 <img align="right" src="docs/nano/recovery.png" width="104" alt="Nano with a wrench">
 
-To return to stock firmware, repeat the installation using the file in **Recovery**. It contains the original FiiO 3.0.0 code with an updated image date. The player boots the newer image. Re:Nano 1.3.0 uses `20270130` and recovery uses `20270131`. To reinstall Re:Nano after recovery, [build an image with a later date](UPSTREAM.md#build-date).
+To go back to FiiO 3.0.0, follow the installation steps with `Recovery/NANOV300.IMG`. The player installs the newer image by date. Recovery uses `20270131`, one day after Re:Nano 1.3.0 (`20270130`). To reinstall Re:Nano afterwards, [build an image with a later date](UPSTREAM.md#build-date).
 
 <details>
 <summary>Files on the microSD card</summary>
