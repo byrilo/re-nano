@@ -93,6 +93,16 @@ cpu.mem_write(flags,bytes([7]))
 word(0x300c170,3000)
 call(0x307b298)
 state = 0x3093400 + bytes(cpu.mem_read(0x3093400,0x6c00)).index(struct.pack('<IIII',3000,0,3000,127))
+# Late jump at the first pipe used to freeze on a clear frame.
+initial = bytes(cpu.mem_read(state,44))
+for i in range(1,60):
+    if i == 49:
+        key(0x40000004)
+    word(0x300c170,3000+4*i)
+    call(0x307b428,20)
+assert struct.unpack('<III',cpu.mem_read(state+24,12)) == (0,0,1)
+cpu.mem_write(state,initial)
+speeds = set()
 for i in range(1,5100):
     x,jump,duck,mode,bird,score = struct.unpack('<iIIIII',cpu.mem_read(state+12,24))
     assert mode == 0, (i,x,jump,duck,bird,score)
@@ -100,13 +110,20 @@ for i in range(1,5100):
     assert cpu.mem_read(flags,1)[0] == 7 | tier<<6
     if score == 100:
         break
-    speed = 2+(score>=5)+(score>=15)
+    speed, = struct.unpack('<I',cpu.mem_read(state+40,4))
+    speeds.add(speed)
+    if x >= 128:
+        assert speed == 2+(i-1>=350)+(i-1>=850)
     if 29+4*speed <= x < 29+5*speed:
         key(0x40000008 if bird else 0x40000004)
     word(0x300c170,3000+4*i)
     assert call(0x307b428,20)==1
+    if i in (499,500,999,1000):
+        sky = grab()
+        assert bool(sky[4*5] & 2) == (500 <= i < 1000)
 else:
     raise AssertionError("100 points not reached")
+assert speeds == {2,3,4}
 for j in range(55):
     word(0x300c170,3004+4*(i+j))
     call(0x307b428,20)

@@ -6,11 +6,11 @@
 static struct {
     u32 tick, steps, seed;
     int x, jump, duck, mode, bird;
-    unsigned score, unlocked;
+    unsigned score, unlocked, speed;
 } game;
 
 enum { RUN, PAUSE, LOST };
-static const u8 lift[] = {0,3,6,9,11,13,14,15,16,16,16,16,15,14,13,11,9,6,3};
+static const u8 lift[] = {0,3,6,9,11,13,14,15,16,16,16,15,14,13,11,9,6,3};
 
 void gl_cat_start(void)
 {
@@ -18,6 +18,7 @@ void gl_cat_start(void)
     game.steps = game.score = 0;
     game.unlocked = SETTINGS[0x241] >> 6;
     game.x = 127;
+    game.speed = 2;
     game.jump = game.duck = game.bird = 0;
     game.mode = RUN;
     ACTIVE = 1;
@@ -54,8 +55,40 @@ u32 gl_cat_key(u32 k)
     unsigned button = k & 0x0fffffff;
     if (button != 4 && button != 8 && button != 64) return k;
     if (game.mode == RUN && !game.jump && !game.duck && k>>28 == 4) {
-        if (button == 4) game.jump = 1;
+        if (button == 4) game.jump = -1;
         if (button == 8) game.duck = 19;
+    }
+    return 0;
+}
+
+static const u16 cat[] = {0x840,0xcc0,0xfc1,0xbe1,0xff3,0x7fe,0x3fc};
+static const u16 low[] = {0x841,0xffe,0xbfc,0x7fc};
+static const u16 bird[] = {0x82,0x44,0x7e,0x3f,0x1c};
+static const u16 pipe[] = {255,255,66,126,82,74,126};
+
+static int obstacle_y(void)
+{
+    return game.bird ? 16 + (game.steps/4)%2 : 19;
+}
+
+static unsigned feet(void)
+{
+    unsigned stride = (game.steps/3)&1;
+    return (1u << (3+stride)) | (1u << (9-stride));
+}
+
+/* Compare the same pixels we draw, keeping the original tail grace area. */
+static int contact(void)
+{
+    if (game.x < 13 || game.x > 28) return 0;
+    int top = game.duck ? 22 : 18-lift[game.jump];
+    int height = game.duck ? 4 : 8;
+    for (int i=0; i<(game.bird ? 5 : 7); i++) {
+        int row = obstacle_y()+i-top;
+        if (row < 0 || row >= height) continue;
+        unsigned body = game.duck ? low[row] : row == 7 ? feet() : cat[row];
+        unsigned obstacle = game.bird ? bird[i] : pipe[i];
+        if (((body & ~3u) << 4) & (obstacle << (game.x-13))) return 1;
     }
     return 0;
 }
@@ -64,22 +97,26 @@ static void advance(void)
 {
     game.steps++;
     int old = game.x;
-    game.x -= 2 + (game.score >= 5) + (game.score >= 15);
-    if (game.x < 29 && game.x+7 > 19 &&
-        (game.bird ? !game.duck : lift[game.jump] < 7))
+    game.x -= (int)game.speed;
+    if (game.jump < 0) game.jump = 1;
+    else if (game.jump && ++game.jump == (int)sizeof lift) game.jump = 0;
+    if (game.duck) game.duck--;
+    if (contact()) {
         game.mode = LOST;
+        return;
+    }
     if (game.x <= 12 && old > 12) {
         game.score++;
         if (earned() > (SETTINGS[0x241] >> 6))
             SETTINGS[0x241] = (SETTINGS[0x241] & 63) | (earned() << 6);
     }
     if (game.x < -10) {
+        /* 40 ms per step. Only accelerate when a new obstacle spawns. */
+        game.speed = 2 + (game.steps >= 350) + (game.steps >= 850);
         game.seed = game.seed*1664525u+1013904223u;
         game.bird = game.seed >> 31;
         game.x = 128 + ((game.seed>>16)&31);
     }
-    if (game.jump && ++game.jump == (int)sizeof lift) game.jump = 0;
-    if (game.duck) game.duck--;
 }
 
 /* 5x7 uppercase letters, one column per byte. */
@@ -105,10 +142,6 @@ static void caption(int x, int y, const char *s)
 
 static void draw_game(void)
 {
-    static const u16 cat[] = {0x840,0xcc0,0xfc1,0xbe1,0xff3,0x7fe,0x3fc};
-    static const u16 low[] = {0x841,0xffe,0xbfc,0x7fc};
-    static const u16 bird[] = {0x82,0x44,0x7e,0x3f,0x1c};
-    static const u16 pipe[] = {255,255,66,126,82,74,126};
     static const u16 moon[] = {12,6,3,3,7,78,60};
     static const u16 digits[] = {0x7b6f,0x749a,0x73e7,0x79e7,0x49ed,
                                  0x79cf,0x7bcf,0x4927,0x7bef,0x79ef};
@@ -122,24 +155,30 @@ static void draw_game(void)
         flush();
         return;
     }
-    sprite(4,1,moon,7);
-    for (int i = 0; i < 10; i++) dot((i*37-game.steps/6)&127,1+i*7%12);
+    if ((game.steps / 500) & 1) {
+        static const u16 sun[] = {73,28,62,127,62,28,73};
+        static const u16 cloud[] = {112,508,2046,4095};
+        sprite(4,1,sun,7);
+        for (int i=0; i<3; i++)
+            sprite((i*47+30-game.steps/9)&127,2+i*3,cloud,4);
+    } else {
+        sprite(4,1,moon,7);
+        for (int i = 0; i < 10; i++) dot((i*37-game.steps/6)&127,1+i*7%12);
+    }
     for (int x = 0; x < 128; x++) {
         unsigned world = x + game.steps;
         dot(x,26);
         if (world%13) dot(x,28);
         if ((world+6)%13 == 0) dot(x,30);
     }
-    int y = 18-lift[game.jump];
+    int y = 18-lift[game.jump < 0 ? 0 : game.jump];
     if (game.duck) sprite(17,22,low,4);
     else {
         sprite(17,y,cat,7);
-        int stride = (game.steps/3)&1;
-        dot(20+stride,y+7);
-        dot(26-stride,y+7);
+        u16 paws = feet();
+        sprite(17,y+7,&paws,1);
     }
-    if (game.bird) sprite(game.x,16+(game.steps/4)%2,bird,5);
-    else sprite(game.x,19,pipe,7);
+    sprite(game.x,obstacle_y(),game.bird ? bird : pipe,game.bird ? 5 : 7);
     unsigned n = game.score;
     for (int x = 124; x >= 112; x -= 4, n /= 10)
         for (int i = 0; i < 15; i++)
