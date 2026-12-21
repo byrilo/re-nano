@@ -153,7 +153,10 @@ unsigned gl_folder_key(unsigned key)
         if (!editing) return key;
         unsigned btn = key & 0x0fffffff;
         if (btn == 4 || btn == 8) {
-            int step = (key >> 28) == 3 ? 5 : 1;
+            /* Count short clicks once, ignoring the initial key-down. */
+            unsigned event = key >> 28;
+            if (event != 4 && event != 3) return 0;
+            int step = event == 3 ? 5 : 1;
             adjust(row, btn == 4 ? step : -step);
             return repaint(row, 0);
         }

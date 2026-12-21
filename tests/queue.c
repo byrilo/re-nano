@@ -93,6 +93,15 @@ static void folder_test(void)
     assert(!gl_folder_key(0x40000040) && editing);
     gl_folder_key(0x40000004);
     assert(draft.total == 51);
+    MixOptions saved = draft;
+    draft.total = 14;
+    gl_folder_key(0x10000004);
+    gl_folder_key(0x40000004);
+    assert(draft.total == 15);
+    gl_folder_key(0x10000008);
+    gl_folder_key(0x40000008);
+    assert(draft.total == 14);
+    draft = saved;
     gl_folder_key(0x40000040);
     cursor[6] = RANDOM;
     gl_folder_key(0x40000040);
