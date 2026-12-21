@@ -1,0 +1,31 @@
+name: Installation issue
+description: Problems running the patcher, updating or restoring the player.
+body:
+- type: input
+  id: version
+  attributes:
+    label: Re:Nano version
+    description: Use the ZIP filename or commit. About may only show 7.2.0.
+  validations:
+    required: true
+- type: input
+  id: device
+  attributes:
+    label: Player model and original FiiO version
+    description: Which model and stock image did you use?
+  validations:
+    required: true
+- type: input
+  id: system
+  attributes:
+    label: Operating system and Python version
+  validations:
+    required: false
+- type: textarea
+  id: error
+  attributes:
+    label: Which step failed?
+    description: Paste the exact error or describe what the player displayed. Remove private paths. Do not
+      attach firmware images.
+  validations:
+    required: true

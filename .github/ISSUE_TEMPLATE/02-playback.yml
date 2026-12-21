@@ -1,0 +1,45 @@
+name: Playback issue
+description: Gaps, clicks, skipped songs or playback errors.
+body:
+- type: input
+  id: version
+  attributes:
+    label: Re:Nano version
+    description: Use the ZIP filename or commit. About may only show 7.2.0.
+  validations:
+    required: true
+- type: input
+  id: audio
+  attributes:
+    label: Audio format
+    description: For example, FLAC 16-bit 44.1 kHz or MP3 320 kbps. Include both tracks for a transition issue.
+  validations:
+    required: true
+- type: dropdown
+  id: source
+  attributes:
+    label: Where did you start playback?
+    options:
+    - File Browser
+    - Media Library
+    - Daily Mix
+    - Shuffle
+    - Favorites
+    - Auto Resume
+    - Other
+  validations:
+    required: true
+- type: textarea
+  id: symptom
+  attributes:
+    label: What did you hear or see?
+    description: Include playback mode, gapless setting and whether the same tracks always trigger it.
+  validations:
+    required: true
+- type: input
+  id: card
+  attributes:
+    label: microSD card
+    description: Capacity and file system if known, e.g. 128 GB exFAT.
+  validations:
+    required: false

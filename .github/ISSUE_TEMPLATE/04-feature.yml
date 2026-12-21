@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a change to Re:Nano.
+body:
+- type: textarea
+  id: goal
+  attributes:
+    label: What would you like to do?
+    description: How do you handle this on the player today?
+  validations:
+    required: true
+- type: textarea
+  id: idea
+  attributes:
+    label: How should it work?
+    description: A menu name or a button sequence is helpful.
+  validations:
+    required: false

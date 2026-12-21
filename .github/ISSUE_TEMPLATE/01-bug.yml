@@ -1,0 +1,31 @@
+name: Bug report
+description: Menus, controls, Daily Mix or other unexpected behavior.
+body:
+- type: input
+  id: version
+  attributes:
+    label: Re:Nano version
+    description: Use the ZIP filename or commit. About may only show 7.2.0.
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: How can we reproduce it?
+    description: Start with the menu you opened and list the buttons you pressed.
+  validations:
+    required: true
+- type: textarea
+  id: result
+  attributes:
+    label: What happened?
+    description: What did you expect instead?
+  validations:
+    required: true
+- type: input
+  id: card
+  attributes:
+    label: microSD card
+    description: Capacity and file system if known, e.g. 128 GB exFAT.
+  validations:
+    required: false
