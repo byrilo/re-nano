@@ -38,8 +38,9 @@ unsigned gl_folder_count(unsigned songs, unsigned request, unsigned caller)
     TITLE = 0x87;
     unsigned n = gl_mix_count() + FIRST_SONG;
     if (entering || request == 0x8b || CURSOR[6] >= n) {
-        CURSOR[6] = FIRST_SONG;
-        CURSOR[11] = CURSOR[12] = 1;
+        unsigned pos = entering && SESSION->active ? SESSION->list.pos : 0;
+        CURSOR[6] = FIRST_SONG + (pos < n - FIRST_SONG ? pos : 0);
+        CURSOR[11] = CURSOR[12] = CURSOR[6] == FIRST_SONG;
     }
     return n;
 }
@@ -183,7 +184,9 @@ unsigned gl_folder_key(unsigned key)
     CURSOR[0] = songs;
     CURSOR[6] = id;
     CURSOR[11] = CURSOR[12] = 0;
-    TITLE = 0x5a;
+    /* Mod24 uses the real row for the file and forwards TITLE separately
+     * to Now Playing. Keep the virtual folder on both open paths. */
+    TITLE = 0x87;
     mix_save();
     return key;
 }
