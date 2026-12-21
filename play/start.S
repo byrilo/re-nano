@@ -1,3 +1,23 @@
+#if GL_DAILY_MIX
+    .syntax unified
+    .thumb
+    .text
+    @ Mod33 chooses the advance implementation by TRACK[7]. Use the
+    @ sequential route for this call only, without modifying global mode.
+    .global gl_mix_route
+    .type gl_mix_route, %function
+gl_mix_route:
+    push {r0,r1,r4,lr}
+    bl gl_mix_active
+    cmp r0,#0
+    pop {r0,r1,r4,lr}
+    ldr r1,[r1,#12]
+    ite ne
+    movne r2,#0
+    ldreq r2,[r1,#28]
+    bx lr
+#endif
+
 @ Resident playback module: register-level entry points (see play/hooks.txt).
     .syntax unified
     .thumb

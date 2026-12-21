@@ -34,7 +34,7 @@ if [[ ${GAPLOG:-0} == 4 || ${GAPLOG:-0} == 5 ]]; then
 fi
 
 if [[ ${DAILY_MIX:-0} == 1 ]]; then
-    echo "33 0308238a bl gl_mix_advance" > "$out/mix_hooks.txt"
+    printf '%s\n' "33 0308238a bl gl_mix_advance" "33 03082364 bl gl_mix_route" > "$out/mix_hooks.txt"
     python3 tools/hooks.py patches "$out/mix_hooks.txt" "$fw" "$out/play.nm" >> "$out/play_hooks.patch"
 fi
 

@@ -77,13 +77,13 @@ int gl_mix_open(unsigned songs, unsigned title)
     return m->ids[m->pos];
 }
 
-/* Only re-route All Songs with repeat-all and the exact expected cursor.
- * A mode change or a user choosing a different track cancels the route. */
+/* Identify a mix by the source and selected song. The stock mode can
+ * change during service startup and must not tear down the queue. */
 int gl_mix_active(void)
 {
     struct session *s = SESSION;
     Mix *m = &s->list;
-    if (!s->active || !TRACK || TRACK[7] != 0 || FI16(0xf2) != 1 ||
+    if (!s->active || FI16(0xf2) != 1 ||
         FI16(0xc) || FI16(0) != s->songs || m->count > MIX_SIZE ||
         m->pos >= m->count || FI16(2) != m->ids[m->pos] + 1)
         return 0;
@@ -97,7 +97,11 @@ void gl_mix_advance(volatile u8 *fi, int direction)
 {
     struct session *s = SESSION;
     if (!direction) return;
-    if (fi != FI || !gl_mix_active() || (direction != 1 && direction != -1)) {
+    if (fi != FI) {
+        fw_advance(fi, direction);
+        return;
+    }
+    if (!gl_mix_active()) {
 #if GL_LOG_FILE
         if (s->active) gl_log(EV_MIX, 3, FI16(2), (FI16(0xf2) << 16) | (TRACK ? TRACK[7] : 255));
 #endif
@@ -106,9 +110,8 @@ void gl_mix_advance(volatile u8 *fi, int direction)
         return;
     }
     Mix *m = &s->list;
-    int pos = m->pos + direction;
-    if (pos < 0) pos = m->count - 1;
-    if (pos >= m->count) pos = 0;
+    int pos = ((int)m->pos + direction % (int)m->count) % (int)m->count;
+    if (pos < 0) pos += m->count;
     u16 target = m->ids[pos];
     if (target >= s->songs) {
 #if GL_LOG_FILE
