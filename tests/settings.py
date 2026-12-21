@@ -12,9 +12,9 @@ im = fw.load(sys.argv[1])
 for lang, name in enumerate(fw.LANGS):
     menu = im.lang_text(lang, 0xf0) - 58
     node = im.lang_text(lang, 0x84) - 58
-    assert struct.unpack_from('<H', im.d, menu + 14)[0] == 10
-    assert struct.unpack_from('<4H', im.d, menu + 28) == (0x86, 0x84, 0x94, 0x95)
-    for sid, prev, nxt in [(0x94,0x84,0x95),(0x95,0x94,0xffff)]:
+    assert struct.unpack_from('<H', im.d, menu + 14)[0] == 11
+    assert struct.unpack_from('<5H', im.d, menu + 28) == (0x86, 0x84, 0x94, 0x95, 0x96)
+    for sid, prev, nxt in [(0x94,0x84,0x95),(0x95,0x94,0x96),(0x96,0x95,0xffff)]:
         slot = im.lang_text(lang,sid)
         assert struct.unpack_from('<HH', im.d, slot-50) == (prev,nxt)
     labels = [im.d[im.lang_text(lang,sid):im.lang_text(lang,sid)+200].decode('utf-16le').split(chr(0))[0]
@@ -82,6 +82,23 @@ for flags in range(256):
             cpu.reg_write(UC_ARM_REG_R0,(0x8c if node == 0x94 else 0x90)+choice)
             run(0x307b53c,0x307d090)
             assert cpu.mem_read(switch,1)[0] == (((flags & ~(3<<shift)) | (choice<<shift)) if choice<=maximum else flags)
+idle = switch+7
+cpu.reg_write(UC_ARM_REG_R5,0x96)
+cpu.mem_write(header, struct.pack('<H',0x96))
+for marker in [0,255,1,0xa5]:
+    cpu.mem_write(idle,bytes([marker]))
+    run(0x307b490,0x307b494)
+    assert cpu.mem_read(entry+16,2)==bytes([int(marker==0xa5),0])
+for choice in [1,0]:
+    cpu.reg_write(UC_ARM_REG_R0,0xf8+choice)
+    cpu.reg_write(UC_ARM_REG_R1,choice)
+    run(0x307b53c,0x307d090)
+    assert cpu.mem_read(idle,1)[0] == 0xa5*choice
+cpu.reg_write(UC_ARM_REG_R5,switch-0x241)
+cpu.reg_write(UC_ARM_REG_R6,0)
+cpu.mem_write(switch,bytes([255])*8)
+run(0x307c6f6,0x307c6fe)
+assert cpu.mem_read(switch,8)==bytes([0,0,255,255,255,255,255,0])
 overlay(1)
 assert cpu.mem_read(0x307aa3e, 4) == bytes.fromhex('aff30080')
 cpu.reg_write(UC_ARM_REG_R4, entry)
@@ -89,6 +106,8 @@ cpu.reg_write(UC_ARM_REG_R6, 0)
 cpu.reg_write(UC_ARM_REG_R7, switch-0x241)
 for saved in range(256):
     cpu.mem_write(entry+0x241, bytes([saved]))
+    cpu.mem_write(entry+0x248,bytes([saved]))
     run(0x307b192, 0x307b1a2)
+    assert cpu.mem_read(idle,1)[0] == saved
     assert cpu.mem_read(switch, 1)[0] == saved
 print("Music menu, both switches, stock Folder Jumping, update and boot checks passed")

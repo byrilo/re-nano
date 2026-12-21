@@ -6,6 +6,7 @@ void gl_option_get(unsigned node, u16 *entry, u16 *state)
 {
     unsigned v = SETTINGS[0x241], n;
     switch (node) {
+    case 0x96: n = SETTINGS[0x248] == 0xa5; break;
     case 0x84: n = !(v & 2); break;
     case 0x86: n = !(v & 1); break;
     case 0x94: n = v >> 4 & 3; if (n > (v >> 6)) n = 0; break;
@@ -20,6 +21,9 @@ unsigned gl_option_set(unsigned leaf, unsigned n, unsigned node)
 {
     unsigned v = SETTINGS[0x241];
     switch (node) {
+    case 0x96:
+        SETTINGS[0x248] = n == 1 ? 0xa5 : 0;
+        return 0;
     case 0x84: case 0x86: {
         unsigned mask = node == 0x84 ? 2 : 1;
         v = n ? v & ~mask : v | mask;

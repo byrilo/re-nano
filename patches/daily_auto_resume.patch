@@ -1,16 +1,22 @@
 # Keep 0x88 and 0x89 reserved for Artists and Album Artists.
 # Music Settings, eighth row. Reuse unused connection status and stock leaves.
 langhdr:84:02:f0000700f8008600ffffffff0200f800f900ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-langhdr:f0:0e:0a00
-langhdr:f0:1e:840094009500
+langhdr:f0:0e:0b00
+langhdr:f0:1e:8400940095009600
 langhdr:86:0a:8400
 lang:84:*:u"Auto Resume"
 lang:84:ru:u"Автозапуск"
 # Preserve +0x241 on firmware date changes and restore all packed flags at boot.
 1:0307aa3e:aff30080
-1:0307b19a:ff28
+# Restore the extra byte in the gap before the reboot flag.
+1:0307b19a:94f8480287f84802
+# Clear +241 and +242 together, then clear the idle marker on settings reset.
+32:0307c6f6:a5f8416285f84862
+langhdr:96:02:f0000a00f8009500ffffffff0200f800f900ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+lang:96:*:u"Idle Cat"
+lang:96:ru:u"Спящий кот"
 langhdr:94:02:f00008008c0084009500ffff04008c008d008e008f00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-langhdr:95:02:f000090090009400ffffffff04009000910092009300ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+langhdr:95:02:f0000900900094009600ffff04009000910092009300ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 lang:94:*:u"Visualizer"
 lang:94:ru:u"Визуализатор"
 lang:95:*:u"Track Order"
