@@ -106,7 +106,7 @@ static void folder_test(void)
     cursor[6] = 24;
     assert(gl_folder_key(0x40000040) == 0x40000040);
     assert(cursor[6] == session.list.ids[22] && session.active && cursor[0] == 1000);
-    assert(!settings[0x6f] && title == 0x5a);
+    assert(!settings[0x6f] && title == 0x87);
     memset(&session, 0, sizeof session);
     memset(flags, 0, sizeof flags);
 }
@@ -146,8 +146,43 @@ static void first_launch(void)
     ticks = 0;
 }
 
+static void fifteen_tracks(void)
+{
+    for (unsigned seed = 0; seed < 100; ++seed) {
+        for (unsigned i = 0; i < 15; ++i) {
+            memset(&session, 0, sizeof session);
+            ticks = seed;
+            title = 0x87;
+            session.options = (MixOptions){15, 0};
+            *(u16 *)(settings+0x30) = 1000;
+            cursor[0] = gl_folder_count(1000, title, 0x0307b2ed);
+            assert(cursor[0] == 17);
+            cursor[6] = i+2;
+            assert(gl_folder_key(0x40000040) == 0x40000040);
+            assert(title == 0x87 && cursor[0] == 1000);
+            info[0] = cursor[0];
+            info[1] = cursor[6]+1;
+            FI16(0xf2) = 1;
+            for (unsigned k = 0; k < 30; ++k) {
+                track[7] = k % 10;
+                assert(gl_mix_active() && info[1] == session.list.ids[(i+k)%15]+1);
+                gl_mix_advance(FI, 1);
+            }
+            gl_mix_advance(FI, -16);
+            assert(info[1] == session.list.ids[(i+14)%15]+1);
+            assert(gl_folder_count(1000, title, 0x0307b2ed) == 17);
+            assert(cursor[6] == 2+(i+14)%15);
+            gl_mix_advance(FI, 16);
+            assert(info[1] == session.list.ids[i]+1);
+        }
+    }
+    memset(&session, 0, sizeof session);
+    track[7] = ticks = 0;
+}
+
 int main(void)
 {
+    fifteen_tracks();
     folder_test();
     first_launch();
     assert(gl_mix_open(0, 0x87) < 0);
@@ -199,6 +234,9 @@ int main(void)
     assert(gl_mix_open(MAX_SONGS, 0x87) == saved.ids[0]);
     track[7] = 1;
     u16 old = info[1];
+    gl_mix_advance(FI, 1);
+    assert(session.active && info[1] == session.list.ids[1]+1);
+    info[1] = old;
     gl_mix_advance(FI, 1);
     assert(!session.active && info[1] == old % info[0] + 1);
 }
