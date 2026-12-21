@@ -90,7 +90,11 @@ enum {
     EV_SAMPLES,
 #endif
 };
+/* Mode 4 is the shipping MP3 path. Keep modes 1-3 and 5 for diagnostics. */
 void gl_log(u32 id, u32 a, u32 b, u32 c);
+#if GL_LOG_FILE == 4
+#define gl_log(...) do { if (0) (gl_log)(__VA_ARGS__); } while (0)
+#endif
 void gl_log_flush(void);
 void gl_log_flush_n(u32 max);
 void gl_log_flush_small(void);

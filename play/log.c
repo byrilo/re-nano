@@ -49,6 +49,7 @@ void gl_log_reset_if_bad(void)
     }
 }
 
+#if GL_LOG_FILE != 4
 void gl_log(u32 id, u32 a, u32 b, u32 c)
 {
     u32 pm = gl_irq_off();
@@ -64,6 +65,8 @@ void gl_log(u32 id, u32 a, u32 b, u32 c)
     RING->flushed = 0;
     gl_irq_restore(pm);
 }
+
+#endif
 
 /* ---- canary over an unused range: proves nothing else writes there ----------- */
 #define CANARY 0x5ca1ab1eu
@@ -90,6 +93,7 @@ u32 gl_canary_check(u32 *first)
     return bad;
 }
 
+#if GL_LOG_FILE != 4
 #if GL_LOG_FILE == 2 || GL_LOG_FILE == 3
 #include "probe.h"
 #endif
@@ -217,6 +221,8 @@ u32 gl_log_dirty(void)
 {
     return RING->count && !RING->flushed;
 }
+
+#endif
 
 void gl_copy(volatile void *dst, const volatile void *src, u32 n)
 {
