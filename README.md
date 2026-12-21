@@ -4,22 +4,20 @@
 
 Custom firmware for the **FiiO SNOWSKY ECHO NANO**, based on FiiO 3.0.0. Pick up where you left off when you turn the player back on. Shuffle one album, shuffle the entire card, or mix your favorites with random tracks.
 
-[Download Re:Nano 1.2.0](https://github.com/byrilo/re-nano/releases/download/v1.2.0/Re-Nano-1.2.0.zip) · [Installation](#installation) · [Build from source](UPSTREAM.md) · [Recovery](#recovery)
+[Download Re:Nano 1.3.0](https://github.com/byrilo/re-nano/releases/download/v1.3.0/Re-Nano-1.3.0.zip) · [Installation](#installation) · [Build from source](UPSTREAM.md) · [Recovery](#recovery)
 
 | ![Startup](docs/media/startup.gif) | ![Shutdown](docs/media/shutdown.gif) |
 | :---: | :---: |
 
-### What's new in 1.2.0
+### What's new in 1.3.0
 
-**Track order.** Open **Music Settings → Track Order**. The default, **Track No. / Date**, sorts tagged tracks by disc and track number first. For unnumbered tracks, the player checks filename prefixes, then file creation time on the card, oldest first. Ties keep card order.
+**Daily Mix** keeps its queue when the playback mode changes. Now Playing shows your position in the mix, such as **MIX 3/15**, with room for the favorite heart. Go back to return to the current track in the mix. A short press in Mix Settings changes the count by one.
 
-Prefixes such as `01.` and `02 -` count when most files in the folder have consecutive numbers starting at 1, with no gaps or duplicates, up to 99. You can also choose File Name, Card Order or Date Added.
+**Media Library** shows **Artists** and **Album Artists** again. The previous version displayed the names of two unrelated settings.
 
-**Check your selection after upgrading.** The player keeps your previous setting. After changing it, run **Media Library → Media Library Refresh**. On FAT32, this order also applies in File Browser.
+**Idle Cat** peeks over the edge of the screen after five seconds without input on Now Playing. Turn it on in **Music Settings → Idle Cat**. It starts off, disappears on input and respects the screen timeout. Click the screenshot to see it move.
 
-**Visualizer.** Cat is the default. Score 25 points in one Nano Cat run to unlock Tunnel, 50 for City or 100 for Orbit. The game announces new scenes when the run ends. Pick one in **Music Settings → Visualizer**. Resetting settings clears unlocks.
-
-The player now shows a static Re:Nano screen at shutdown.
+[![Idle Cat](docs/media/idle-preview.png)](docs/media/idle-cat.gif)
 
 ## What changes compared with stock firmware?
 
@@ -49,7 +47,23 @@ Click either emulator screenshot to see the animation.
 
 **Music visualizer.** From Now Playing, double-press Next to show the progress bar. Double-press Next again to see the selected scene.
 
+### How to unlock the visualizers
+
+Reach the score in **one Nano Cat run**. The game announces new scenes when the run ends. Choose one in **Music Settings → Visualizer**. Resetting settings clears unlocks.
+
+| Cat · available from the start | Tunnel · 25 points |
+| :---: | :---: |
+| ![Cat](docs/media/cat.png) | ![Tunnel](docs/media/tunnel.png) |
+| **City · 50 points** | **Orbit · 100 points** |
+| ![City](docs/media/city.png) | ![Orbit](docs/media/orbit.png) |
+
 ## Controls
+
+**Track order.** Open **Music Settings → Track Order**. The default, **Track No. / Date**, sorts tagged tracks by disc and track number first. For unnumbered tracks, the player checks filename prefixes, then file creation time on the card, oldest first. Ties keep card order.
+
+Prefixes such as `01.` and `02 -` count when most files in the folder have consecutive numbers starting at 1, with no gaps or duplicates, up to 99. You can also choose File Name, Card Order or Date Added.
+
+**Check your selection after upgrading.** The player keeps your previous setting. After changing it, run **Media Library → Media Library Refresh**. On FAT32, this order also applies in File Browser.
 
 **Auto Resume.** Under **Settings → Music Settings → Auto Resume**, choose **Disabled** to start at the main menu. The default is **Enabled**. The setting survives updates to builds that support it.
 
@@ -78,7 +92,7 @@ Daily Mix, Shuffle, Repeat One, Play One and A–B repeat use the standard track
 <details>
 <summary>Combine an MP3 album into one FLAC file with a CUE sheet</summary>
 
-If you hear clicks between tracks, try the album conversion tool in the [source code](https://github.com/byrilo/re-nano/tree/v1.2.0). Install FFmpeg and pass the tracks in playback order.
+If you hear clicks between tracks, try the album conversion tool in the [source code](https://github.com/byrilo/re-nano/tree/v1.3.0). Install FFmpeg and pass the tracks in playback order.
 
 ```sh
 python tools/mp3_album.py Album 01.mp3 02.mp3 03.mp3
@@ -92,7 +106,7 @@ Copy the Album folder to the card and refresh the media library.
 
 > For the ECHO NANO only. Installing custom firmware can leave the player unusable. Back up your files and prepare the recovery image before updating.
 
-1. Extract **Re-Nano-1.2.0.zip** from the [release page](https://github.com/byrilo/re-nano/releases/tag/v1.2.0). Download the [official ECHO NANO V3.0.0 firmware](https://fiio.com/newsinfo/1154991.html) and place `NANOV300.IMG` next to `apply.py`.
+1. Extract **Re-Nano-1.3.0.zip** from the [release page](https://github.com/byrilo/re-nano/releases/tag/v1.3.0). Download the [official ECHO NANO V3.0.0 firmware](https://fiio.com/newsinfo/1154991.html) and place `NANOV300.IMG` next to `apply.py`.
 2. From that folder, run `py apply.py` on Windows or `python3 apply.py` on Linux and macOS. You need Python 3.8 or later. Wait for two lines starting with `OK`.
 3. Turn off the player, remove the microSD card and connect the player to your computer. Copy `NANOV300.IMG` from **Custom** to the root of the player's internal storage. Keep the filename unchanged.
 4. Safely eject the player, unplug USB and restart it. Wait for the update to finish. **About** shows the base version **7.2.0**.
@@ -100,7 +114,7 @@ Copy the Album folder to the card and refresh the media library.
 
 ## Recovery
 
-To return to stock firmware, repeat the installation using the file in **Recovery**. It contains the original FiiO 3.0.0 code with an updated image date. The player boots the newer image. Re:Nano 1.2.0 uses `20270121` and recovery uses `20270122`. To reinstall Re:Nano after recovery, [build an image with a later date](UPSTREAM.md#build-date).
+To return to stock firmware, repeat the installation using the file in **Recovery**. It contains the original FiiO 3.0.0 code with an updated image date. The player boots the newer image. Re:Nano 1.3.0 uses `20270130` and recovery uses `20270131`. To reinstall Re:Nano after recovery, [build an image with a later date](UPSTREAM.md#build-date).
 
 <details>
 <summary>Files on the microSD card</summary>
