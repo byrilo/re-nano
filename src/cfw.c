@@ -46,7 +46,6 @@
 #define WIN_BUF    ((u8 *)(FOLDER_TAB + FOLDER_MAX)) /* 0x0309a400, file read window */
 #define WIN_SIZE   0x1000
 #define LOG_FOLDERS 1
-#define LOG_ALBUMS 4
 #define LOG_SIZE 1152
 
 struct folder { u32 cluster, date; };
@@ -69,7 +68,7 @@ static struct {
     u32 songs, seq_err, folders, folders_dated, folders_dropped, songs_dated;
     u32 key_hits, key_miss, key_loads;
     u32 cmp_calls, cmp_hash_eq, cmp_full, cmp_reads, hash_loads;
-    u32 albums, artists, write_err;
+    u32 albums, artists, write_err, read_err;
     u32 us_hooks, us_keyload, us_cmpread, us_hashload;
     u32 rd_hits, rd_fills, rd_big, rd_seeks, us_fill;
 } st;
@@ -154,15 +153,26 @@ static void write_log(void)
 
 /* ---- storage helpers ---------------------------------------------------- */
 
-static void read_secs(u32 sec, u32 n, void *dst)
+/* Allow a transient read to recover. Never publish a failed buffer. */
+static int db_read(u32 addr, u32 len, void *dst)
+{
+    if (!fw_read(DEV_DB, addr, len, dst)) return 1;
+    fw_wdt();
+    if (!fw_read(DEV_DB, addr, len, dst)) return 1;
+    st.read_err++;
+    return 0;
+}
+
+static int read_secs(u32 sec, u32 n, void *dst)
 {
     u8 *p = dst;
     while (n) {
         u32 k = n > 16 ? 16 : n;
         fw_wdt();
-        fw_read(DEV_DB, sec * 0x200, k * 0x200, p);
+        if (!db_read(sec * 0x200, k * 0x200, p)) return 0;
         sec += k, n -= k, p += k * 0x200;
     }
+    return 1;
 }
 
 static void write_secs(u32 sec, u32 n, const void *src)
@@ -291,7 +301,7 @@ static void finish_prefixes(u32 end)
             u16 *buf = (u16 *)WALK->keys[0];
             if (sec != (u32)WALK->ksec) {
                 buf = (u16 *)cache.kbuf[1];
-                read_secs(addr, 1, buf);
+                if (!read_secs(addr, 1, buf)) break;
             }
             do {
                 u16 *k = buf + (i & 63) * 4;
@@ -568,7 +578,9 @@ int cfw_keyread(u32 dev, u32 addr, u32 len, void *out)
             if (w == KWINS) {
                 w = cache.knext++ % KWINS;
                 u32 t = now_us();
-                read_secs(st.base + SEC_KEYS + f * 0x80 + (recno >> 7) * KWIN_SEC, KWIN_SEC, cache.kbuf[w]);
+                cache.ktag[w] = ~0u;
+                if (!read_secs(st.base + SEC_KEYS + f * 0x80 + (recno >> 7) * KWIN_SEC,
+                               KWIN_SEC, cache.kbuf[w])) goto stock;
                 cache.ktag[w] = tag;
                 st.key_loads++;
                 st.us_keyload += now_us() - t;
@@ -578,11 +590,12 @@ int cfw_keyread(u32 dev, u32 addr, u32 len, void *out)
             return 0;
         }
     }
+stock:
     st.key_miss++;
     return fw_read(dev, addr, len, out);
 }
 
-static u32 hash_of(int f, u32 recno)
+static int hash_of(int f, u32 recno, u32 *out)
 {
     u32 tag = (u32)f << 16 | recno >> 7;
     int w = 0;
@@ -591,31 +604,36 @@ static u32 hash_of(int f, u32 recno)
     if (w == HWINS) {
         w = cache.hnext++ % HWINS;
         u32 t = now_us();
-        read_secs(st.base + SEC_HASHES + f * 0x40 + (recno >> 7), 1, cache.hbuf[w]);
+        cache.htag[w] = ~0u;
+        if (!read_secs(st.base + SEC_HASHES + f * 0x40 + (recno >> 7), 1, cache.hbuf[w]))
+            return 0;
         cache.htag[w] = tag;
         st.hash_loads++;
         st.us_hashload += now_us() - t;
     }
-    return cache.hbuf[w][recno & 127];
+    *out = cache.hbuf[w][recno & 127];
+    return 1;
 }
 
 /* full key strings of the two records being compared (0x80 chars each) */
 static u16 cmp_buf[2][0x80];
 static u32 cmp_tag[2];                  /* DB byte address held in cmp_buf[i], 0 = none */
 
-static void load_cmp(u32 addr, int i)
+static int load_cmp(u32 addr, int i)
 {
     if (addr == cmp_tag[i])
-        return;
+        return 1;
     if (addr == cmp_tag[!i])
         __builtin_memcpy(cmp_buf[i], cmp_buf[!i], 0x100);
     else {
         u32 t = now_us();
-        fw_read(DEV_DB, addr, 0x100, cmp_buf[i]);
+        cmp_tag[i] = 0;
+        if (!db_read(addr, 0x100, cmp_buf[i])) return 0;
         st.cmp_reads++;
         st.us_cmpread += now_us() - t;
     }
     cmp_tag[i] = addr;
+    return 1;
 }
 
 static u32 fold(u32 c)
@@ -670,8 +688,8 @@ u32 cfw_cmp(const u16 *a, const u16 *b)
         unsigned mode = track_order();
         if (mode == BY_NAME) {
             u32 addr = DB_BASE * 512 + 0x300;
-            load_cmp(addr + a[4] * 0x800, 0);
-            load_cmp(addr + b[4] * 0x800, 1);
+            if (!load_cmp(addr + a[4] * 0x800, 0) ||
+                !load_cmp(addr + b[4] * 0x800, 1)) goto by_index;
             u32 order = natcmp(cmp_buf[0], cmp_buf[1], 128);
             if (order != 1) return order;
         } else if (mode != BY_CARD && compact_ok()) {
@@ -680,7 +698,7 @@ u32 cfw_cmp(const u16 *a, const u16 *b)
         }
         /* Scan order is stable for missing and duplicate numbers, and
          * keeps CUE tracks sharing one filename in their original order. */
-        return a[4] == b[4] ? 1 : a[4] > b[4] ? 2 : 0;
+        goto by_index;
     }
     u32 r = natcmp(a, b, 4);
     if (r != 1 || a[3] == 0)
@@ -688,7 +706,9 @@ u32 cfw_cmp(const u16 *a, const u16 *b)
 
     if (SORT_AREA == 0 && compact_ok()) {
         int f = field_index(SORT_FIELD);
-        if (f >= 0 && a[4] < st.songs && b[4] < st.songs && hash_of(f, a[4]) == hash_of(f, b[4])) {
+        u32 ha, hb;
+        if (f >= 0 && a[4] < st.songs && b[4] < st.songs &&
+            hash_of(f, a[4], &ha) && hash_of(f, b[4], &hb) && ha == hb) {
             st.cmp_hash_eq++;
             return 1;
         }
@@ -698,9 +718,11 @@ u32 cfw_cmp(const u16 *a, const u16 *b)
      * apart from letter case is the same name */
     st.cmp_full++;
     u32 base = (DB_BASE + SORT_AREA) * 0x200 + SORT_FIELD;
-    load_cmp(base + a[4] * 0x800, 0);
-    load_cmp(base + b[4] * 0x800, 1);
+    if (!load_cmp(base + a[4] * 0x800, 0) ||
+        !load_cmp(base + b[4] * 0x800, 1)) goto by_index;
     return natcmp(cmp_buf[0] + 4, cmp_buf[1] + 4, 0x7c);
+by_index:
+    return a[4] == b[4] ? 1 : a[4] > b[4] ? 2 : 0;
 }
 
 /* ---- recent albums ------------------------------------------------------ */
@@ -726,28 +748,29 @@ static void shellsort(u64 *k, u32 n)
     }
 }
 
-static u32 song_date(u32 recno)
-{
-    if (compact_ok())
-        return recno < st.songs ? DATES[recno] : 0;
-    u8 sec[512] __attribute__((aligned(4)));
-    read_secs(st.base + recno * 4 + 1, 1, sec);   /* record +0x200..0x3ff */
-    return *(u32 *)(sec + REC_DATE - 0x200);
-}
-
-static void build_recent(void)
+static __attribute__((noinline)) void build_recent(void)
 {
     u32 n = LIB_ALBUMS, b = st.base;
     st.albums = n;
-    if (!n || n > MAX_SONGS)
-        return;
-    read_secs(b + SEC_ALBUM_GROUPS, (n * 8 + 511) / 512, GROUPS);
-    read_secs(b + SEC_SONGS_BY_ALBUM, 0x20, SONGS);
-    if (compact_ok())
+    if (!n || n > MAX_SONGS || !st.songs || st.songs > MAX_SONGS) return;
+    /* Out-of-order records make the last record number an unreliable count. */
+    u32 limit = st.seq_err ? MAX_SONGS : st.songs;
+    if (!read_secs(b + SEC_ALBUM_GROUPS, (n * 8 + 511) / 512, GROUPS) ||
+        !read_secs(b + SEC_SONGS_BY_ALBUM, (limit + 255) / 256, SONGS)) return;
+    int cached = compact_ok() &&
         read_secs(b + SEC_DATES, (st.songs * 4 + 511) / 512, DATES);
 
     for (u32 i = 0; i < n; i++) {
-        u32 date = song_date(SONGS[GROUPS[i * 4]]);       /* first song of the album */
+        unsigned first_song = GROUPS[i * 4];
+        if (first_song >= limit) return;
+        unsigned recno = SONGS[first_song];
+        if (recno >= limit) return;
+        u32 date;
+        if (cached) date = DATES[recno];
+        else {
+            fw_wdt();
+            if (!db_read((b + recno * 4) * 512 + REC_DATE, sizeof date, &date)) return;
+        }
         KEYS[i] = (u64)(0xffffffffu - date) << 16 | i;    /* newest first, ties alphabetical */
     }
     shellsort(KEYS, n);
@@ -760,22 +783,6 @@ static void build_recent(void)
             __builtin_memcpy(OUT + k * 8, GROUPS + (u32)(KEYS[j + k] & 0xffff) * 4, 8);
         write_secs(sec, (m * 8 + 511) / 512, OUT);
         sec += OUT_SIZE / 512;
-    }
-
-    for (u32 j = 0; j < n && j < LOG_ALBUMS; j++) {
-        u32 i = KEYS[j] & 0xffff, recno = SONGS[GROUPS[i * 4]];
-        u16 name[32] __attribute__((aligned(4)));
-        fw_read(DEV_DB, (b + recno * 4) * 0x200 + 0x600, sizeof name, name);
-        log_printf("recent %u: ", j);
-        log_date(0xffffffffu - (u32)(KEYS[j] >> 16));
-        log_printf(" ");
-        log_utf16(name, 32);
-        if (recno < st.songs && compact_ok()) {
-            u16 key[4] __attribute__((aligned(4)));
-            fw_read(DEV_DB, (b + SEC_KEYS) * 512 + recno * 8, 8, key);
-            log_printf(" #%u %x/%x/%x/%x", recno, key[0], key[1], key[2], key[3]);
-        }
-        log_printf("\r\n");
     }
 }
 
@@ -801,7 +808,7 @@ static void build_artists(volatile u16 *counts)
 
     /* the browser reads the top-level count from entry 0, u16[3] (unused by stock) */
     u16 *sec = (u16 *)OUT;
-    read_secs(b + SEC_ARTIST_GROUPS, 1, sec);
+    if (!read_secs(b + SEC_ARTIST_GROUPS, 1, sec)) return;
     sec[3] = n;
     write_secs(b + SEC_ARTIST_GROUPS, 1, sec);
 }
@@ -854,8 +861,8 @@ void cfw_scan(volatile u16 *lib, u32 base)
          st.songs, st.seq_err, st.songs_dated, st.folders, st.folders_dated, st.folders_dropped, st.albums,
          lib[2], st.artists);
     log_printf("keys: compact %u, stock %u, chunk loads %u\r\n", st.key_hits, st.key_miss, st.key_loads);
-    log_printf("cmp: %u calls, %u hash-equal, %u full (%u reads), hash loads %u, write errors %u\r\n",
-         st.cmp_calls, st.cmp_hash_eq, st.cmp_full, st.cmp_reads, st.hash_loads, st.write_err);
+    log_printf("cmp: %u calls, %u hash-equal, %u full (%u reads), hash loads %u, read errors %u, write errors %u\r\n",
+         st.cmp_calls, st.cmp_hash_eq, st.cmp_full, st.cmp_reads, st.hash_loads, st.read_err, st.write_err);
     log_printf("us: walk hooks %u ms, key loads %u ms, cmp reads %u ms, hash loads %u ms\r\n",
          st.us_hooks / 1000, st.us_keyload / 1000, st.us_cmpread / 1000, st.us_hashload / 1000);
     tags_report();
