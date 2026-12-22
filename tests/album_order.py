@@ -217,3 +217,116 @@ for depth in range(3):
     assert cpu.mem_read(state+(depth+1)*56+20,8)==struct.pack('<II',depth+1,depth+1)
 print('Album index, File Browser entry and nested directories passed')
 
+
+# Exercise the patched browser on the actual two-row display.
+from unicorn.arm_const import UC_ARM_REG_R5, UC_ARM_REG_R6, UC_ARM_REG_R7, UC_ARM_REG_R9
+
+def half(addr, value):
+    cpu.mem_write(addr, struct.pack('<H', value))
+
+def run_browser(pc, end):
+    cpu.reg_write(UC_ARM_REG_SP, 0x30ff000)
+    cpu.emu_start(pc | 1, end, count=5000)
+    assert cpu.reg_read(UC_ARM_REG_PC) == end, hex(cpu.reg_read(UC_ARM_REG_PC))
+
+def word(addr, value):
+    cpu.mem_write(addr, struct.pack('<I', value))
+
+node = 0x30d0000
+word(state, node)
+word(node+4, node+624)
+word(node+624+4, node)
+half(state+0x1cc, 3)
+folder_state = state+3*56
+half(folder_state+12, 12)
+for dirs in range(5):
+    row = dirs % 2
+    half(folder_state+16, dirs)
+    half(state+0x1ce+6, dirs-row)
+    half(state+0x1ee, row)
+    selected = node+row*624
+    cpu.mem_write(selected+112, 'track.flac'.encode('utf-16le')+bytes(2))
+    cpu.mem_write(selected+78, b'\x01')
+    cpu.reg_write(UC_ARM_REG_R7, state)
+    cpu.reg_write(UC_ARM_REG_R5, node)
+    cpu.reg_write(UC_ARM_REG_R9, 2)
+    cpu.reg_write(UC_ARM_REG_R0, 0)
+    run_browser(0x307cc08, 0x307cd46)
+    assert cpu.mem_read(0x307e2f0,4) == struct.pack('<I',selected)
+    word(0x307e1f0,0)
+    cpu.reg_write(UC_ARM_REG_LR,0x307dc9b)
+    run_browser(0x307dc96,0x307dc9a)
+    assert cpu.mem_read(0x307e1f0,4) == struct.pack('<I',selected)
+    run_browser(0x307dc54,0x307dc58)
+    assert cpu.mem_read(0x307e1f0,4) == bytes(4)
+
+    for filename in ('TEST.M3U', 'mix.m3u', 'mix.M3u8', 'a.m3u'):
+        cpu.mem_write(selected+112, filename.encode('utf-16le')+bytes(2))
+        cpu.reg_write(UC_ARM_REG_R5, node)
+        cpu.reg_write(UC_ARM_REG_R9, 2)
+        cpu.reg_write(UC_ARM_REG_R0, 0)
+        run_browser(0x307cc08,0x307cd46)
+        assert cpu.mem_read(0x307e2f0,4)==bytes(4), filename
+        run_browser(0x307dc96,0x307d85e)
+        assert cpu.mem_read(0x307e1f0,4)==bytes(4), filename
+
+# Stub the filter lookup and global song offset, retaining stock node init.
+config = 0x30103c0
+cpu.reg_write(UC_ARM_REG_R6,config)
+word(state+0x1f4,config)
+cpu.mem_write(0x307a826,bytes.fromhex('30467047'))
+cpu.mem_write(0x305e73c,bytes.fromhex('15207047'))
+half(folder_state+14,8)
+half(state+0x1ee,1)
+half(config+8,1)
+cpu.ctl_flush_tb()
+for song in (21,25,28):
+    half(config+6,song)
+    run_browser(0x307bf4c,0x307bf72)
+    assert cpu.mem_read(folder_state+20,4)==struct.pack('<I',3)
+    assert cpu.mem_read(state+0x1ee,2)==bytes([1,0])
+cpu.mem_write(0x306ba00,bytes.fromhex('01207047'))
+cpu.ctl_flush_tb()
+half(config+6,29)
+run_browser(0x307bf4c,0x307bf50)
+
+# Only a zero count in the indexed root may switch to direct enumeration.
+cpu.mem_write(0x307bc8a,bytes.fromhex('7047'))
+cpu.mem_write(0x307bcd0,bytes.fromhex('7047'))
+cpu.ctl_flush_tb()
+for mode,depth,count,want in [(1,0,0,3),(1,3,0,1),(1,0,2,1),(3,0,0,3)]:
+    address = state+56*depth+12
+    half(address,count)
+    half(config+8,mode)
+    cpu.reg_write(UC_ARM_REG_R1,address)
+    run_browser(0x307bf8c,0x307bf90)
+    assert cpu.mem_read(config+8,2)==struct.pack('<H',want)
+print('Shuffle rows, nested return and empty root fallback passed')
+
+# Run the playback overlay, including both stock Back dispatchers, up to
+# the folder ordinal conversion. Mod27 replaces mod31 in this address range.
+from unicorn.arm_const import UC_ARM_REG_R11
+player = image.modules[27]
+off = image.l2f(player['code_load'])
+cpu.mem_write(player['code_exec'], bytes(image.d[off:off+player['code_len']]))
+cpu.ctl_flush_tb()
+fi, track = 0x300c834, 0x30d4000
+word(0x30394f4, track)
+word(fi+0x34, 123)
+half(fi+2, 4)
+cpu.reg_write(UC_ARM_REG_R11, fi)
+cpu.reg_write(UC_ARM_REG_R5, 0)
+cpu.reg_write(UC_ARM_REG_R7, 1)
+for entry in (0x307d376, 0x307d78e):
+    for kind, browser_type, mode in ((10,6,1),(99,1,3)):
+        half(fi+0xf2, kind)
+        for loop in (0, 2, 3, 6):
+            word(track+28, loop)
+            run_browser(entry, 0x305e73c if loop < 4 else 0x307d82e)
+            assert cpu.mem_read(0x30ff000,4)==bytes([browser_type,4,0,0])
+            if loop < 4:
+                assert cpu.reg_read(UC_ARM_REG_R3)==mode
+                assert cpu.reg_read(UC_ARM_REG_R1)==123
+                assert cpu.reg_read(UC_ARM_REG_R2)==0x300498c
+                assert cpu.reg_read(UC_ARM_REG_R0)==4
+print('Playback Back: indexed and direct paths passed')
