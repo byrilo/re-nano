@@ -4,7 +4,7 @@
 
 Re:Nano is custom firmware for the FiiO SNOWSKY ECHO NANO.
 
-**[Download 1.3.0](https://github.com/byrilo/re-nano/releases/download/v1.3.0/Re-Nano-1.3.0.zip)** · [Install](#installation) · [Daily Mix](#daily-mix) · [Nano Cat](#nano-cat) · [Recovery](#recovery)
+**[Download 1.4.0](https://github.com/byrilo/re-nano/releases/download/v1.4.0/Re-Nano-1.4.0.zip)** · [Install](#installation) · [Daily Mix](#daily-mix) · [Nano Cat](#nano-cat) · [Recovery](#recovery)
 
 The download is a patcher. It needs the original 3.0.0 image and won’t accept 3.1.0.
 
@@ -29,6 +29,16 @@ Shuffle in the main menu plays songs from the whole card. To shuffle just one al
 Music Settings → Idle Cat turns on the screensaver. The cat appears after five seconds without input on Now Playing. Any button dismisses it. The screen still turns off at the usual time.
 
 <p align="center"><img src="docs/media/idle-cat.gif" width="384" alt="Nano"></p>
+
+## Folders and M3U playlists
+
+Open **Media Library → M3U Playlist**, choose a `.m3u` file, then pick a song. Only folders and playlists appear here. You can add a playlist without rescanning if its songs are already in the active library.
+
+In File Browser, press Back during playback to return to the album folder. If a playlist is missing there, open it through M3U Playlist.
+
+Track Order applies to the drive you indexed. You can browse the other drive without rescanning. Switching drives pauses playback.
+
+When you open TF Card, the player offers to refresh the library if the index is empty, marked out of date or belongs to internal storage. If you decline, it won’t ask again until you leave the browser.
 
 ## Daily Mix
 
@@ -75,7 +85,7 @@ Daily Mix, Shuffle, Repeat One, Play One and A–B repeat use the standard track
 <details>
 <summary>Combine an MP3 album into one FLAC file with a CUE sheet</summary>
 
-If you hear clicks between tracks, try the album conversion tool in the [source code](https://github.com/byrilo/re-nano/tree/v1.3.0). Install FFmpeg and pass the tracks in playback order.
+If you hear clicks between tracks, try the album conversion tool in the [source code](https://github.com/byrilo/re-nano/tree/v1.4.0). Install FFmpeg and pass the tracks in playback order.
 
 ```sh
 python tools/mp3_album.py Album 01.mp3 02.mp3 03.mp3
@@ -102,6 +112,8 @@ Copy the Album folder to the card and refresh the media library.
 
 Select the cat in the main menu. Next jumps over a chimney. Previous ducks under a bird. Press OK to pause or resume, or to try again after a crash. Hold OK to exit.
 
+Collisions follow the pixels you see on screen. Day and night alternate every 20 seconds. The game speeds up after about 14 and 34 seconds, each time starting with the next obstacle.
+
 <p align="center"><img src="docs/media/nano-cat.gif" width="384" alt="Nano Cat"></p>
 
 ### How to unlock the visualizers
@@ -120,7 +132,7 @@ On Now Playing, double-press Next to see the progress bar. Double-press it again
 
 <img align="right" src="docs/nano/recovery.png" width="104" alt="Nano with a wrench">
 
-To go back to FiiO 3.0.0, follow the installation steps with `Recovery/NANOV300.IMG`. The player installs the newer image by date. Recovery uses `20270131`, one day after Re:Nano 1.3.0 (`20270130`). To reinstall Re:Nano afterwards, [build an image with a later date](UPSTREAM.md#build-date).
+To go back to FiiO 3.0.0, follow the installation steps with `Recovery/NANOV300.IMG`. The player installs the newer image by date. Recovery uses `20270209`, one day after Re:Nano 1.4.0 (`20270208`). To reinstall Re:Nano afterwards, [build an image with a later date](UPSTREAM.md#build-date).
 
 <details>
 <summary>Files on the microSD card</summary>
@@ -130,7 +142,7 @@ To go back to FiiO 3.0.0, follow the installation steps with `Recovery/NANOV300.
 | `DMIXQUA.DAT`, `DMIXQUB.DAT` | Daily Mix queue, position and settings |
 | `DMIXFVA.DAT`, `DMIXFVB.DAT` | Favorites backups |
 | `NANOAUTO.DAT` | Auto-resume marker |
-| `CFWLOG.TXT`, `CFWGAP.TXT` | Library refresh and playback transition logs |
+| `CFWLOG.TXT` | Library refresh log. Only diagnostic builds write `CFWGAP.TXT`. |
 
 </details>
 

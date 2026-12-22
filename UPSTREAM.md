@@ -142,7 +142,7 @@ Type this and press Enter:
 
 | macOS | Windows / Linux |
 |---|---|
-| `gmake DAILY_MIX=1 GAPLOG=4 DATE=20270130` | `make DAILY_MIX=1 GAPLOG=4 DATE=20270130` |
+| `gmake DAILY_MIX=1 GAPLOG=4 DATE=20270208` | `make DAILY_MIX=1 GAPLOG=4 DATE=20270208` |
 
 The build prints many lines. It worked if the last two lines are:
 
@@ -193,7 +193,7 @@ To go back to the official firmware, build the stock code with a newer date and
 flash it the same way:
 
 ```sh
-make recovery DATE=20270131
+make recovery DATE=20270209
 ```
 
 The example uses a date one day after the development build. If you flashed custom
