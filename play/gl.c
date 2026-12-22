@@ -48,7 +48,7 @@ static void probe_pcm(u32 ptr, u32 frames)
 
 u32 gl_magic;
 u32 gl_flush_req;
-u32 gl_log_file = GL_LOG_FILE;
+u32 gl_log_file = GL_LOG_FILE == 4 ? 0 : GL_LOG_FILE;
 
 void gl_log_reset_if_bad(void);
 void gl_canary_fill(void);
@@ -79,9 +79,11 @@ static void stats_reset(void)
     t_req = 0;
 }
 
+#if GL_LOG_FILE != 4
 /* service pass period */
 u32 gl_svc_n, gl_svc_min = ~0u, gl_svc_max, gl_svc_sum;
 static u32 svc_last, pause_since, paused, f3_seen;
+#endif
 
 /* music service init (patches/gapless_10_mod33_init.S), before stock MusicInit */
 __attribute__((section(".text.entry"))) void gl_init(void)
@@ -146,6 +148,7 @@ int gl_ev1(u32 cmd, u32 data)
             }
         }
 #endif
+#if GL_LOG_FILE != 4
         if (CODEC_TYPE == 6) {
             u32 idx = B_OUTIDX, frames = B_FRAMES, bits = CINFO[3];
             u32 ptr = idx < 2 ? B_OUTTAB[idx] + B_OUTOFF : 0;
@@ -161,6 +164,7 @@ int gl_ev1(u32 cmd, u32 data)
             extern u32 gl_cur_total;
             gl_log(EV_EOF3, 2, B_INFO[10] - frames, gl_cur_total);   /* block start, STREAMINFO total */
         }
+#endif
         u32 davg = d_n ? d_sum / d_n : 0;
         gl_log(EV_STAT, unders > 255 ? 255 : unders, starves > 0xffff ? 0xffff : starves,
                (d_max / 100) << 16 | (davg / 100 & 0xffff));
@@ -266,6 +270,7 @@ int gl_getpcm(u32 *ptr, u32 *len)
 /* ---- music service, start of every pass (wrap of bl 0x0308304e) ----------------- */
 void gl_service_pre(void)
 {
+#if GL_LOG_FILE != 4
     u32 now = gl_now_us();
     if (svc_last) {
         u32 dt = now - svc_last;
@@ -275,6 +280,7 @@ void gl_service_pre(void)
         if (dt > gl_svc_max) gl_svc_max = dt;
     }
     svc_last = now;
+#endif
     gl_chain_service();
 #if GL_DAILY_MIX
     extern void gl_resume_service(void);
@@ -282,6 +288,7 @@ void gl_service_pre(void)
     favorites_service();
     mix_save();
 #endif
+#if GL_LOG_FILE != 4
     /* diagnostics: write the log after an arm / commit / track start, so a later
        freeze (watchdog reset clears RAM) still leaves the events before it */
     extern volatile u32 gl_chain_state;
@@ -312,16 +319,19 @@ void gl_service_pre(void)
     } else {
         paused = 0;
     }
+#endif
 }
 
 /* ---- every music service command (thunk 0x0308178c -> 0x030830f0) --------------- */
 void gl_cmd(u32 cmd, u32 param)
 {
+#if GL_LOG_FILE != 4
     /* any command restarts the 2 s quiet time before a flush: seeking runs in
        PLAY_STATE 3 too, and a held seek key repeats every ~160 ms */
     paused = 0;
     if (cmd != 0xff)            /* volume steps */
         gl_log(EV_CMD, 0, cmd, param);
+#endif
     gl_chain_cmd(cmd);
 }
 

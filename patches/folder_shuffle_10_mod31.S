@@ -25,4 +25,14 @@ apply:
     fbl msg_post
     pop {r0-r3,r4,pc}
     .ltorg
+    .org 0x44
+    @ One prompt per browser session, including after a decline.
+    ldr r1,=0x0307de98
+    ldrb r2,[r1]
+    cbz r2,first
+    fb 0x0307dd12
+first:
+    strb r0,[r1]              @ File Browser type 6, nonzero
+    fb 0x0307dcd6
+    .ltorg
     .org 0x58

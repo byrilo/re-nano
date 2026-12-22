@@ -5,8 +5,15 @@
 static void bitmap(int x, int y, const u8 *bits, int w, int h)
 {
     for (int j = 0; j < h; j++, bits += (w+7)/8)
-        for (int i = 0; i < w; i++)
-            if (bits[i/8] & (128 >> (i&7))) dot(x+i,y+j);
+        for (int i = 0; i < w; i += 8) {
+            unsigned mask = bits[i/8];
+            while (mask) {
+                unsigned bit = 31 - __builtin_clz(mask);
+                int col = i + 7 - bit;
+                if (col < w) dot(x+col,y+j);
+                mask ^= 1u << bit;
+            }
+        }
 }
 
 static void line(int x, int y, int a, int b)
@@ -119,8 +126,8 @@ void gl_cat_scene(void)
     for (int i = 0; i < 12; i++) {
         int v = PLAY_STATE ? 0 : bands[i];
         if (v < 0) v = -v;
-        int h = 0;
-        for (int a = v/96; a; a >>= 1) h += 2;
+        unsigned amplitude = (unsigned)v / 96;
+        int h = amplitude ? 2 * (32 - __builtin_clz(amplitude)) : 0;
         if (levels[i] > h) h = levels[i]-1;
         levels[i] = h;
     }
